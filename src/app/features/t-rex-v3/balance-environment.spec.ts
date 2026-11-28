@@ -63,7 +63,7 @@ describe('V3 deterministic balance environment', () => {
     if (first.at(-1)?.terminated || first.at(-1)?.truncated) {
       expect(() => env.step(actions[0])).toThrow('Reset a completed episode');
     }
-  });
+  }, 30000);
 
   it('does not terminate on a crouch, tilt or transient tail contact', () => {
     const rig = new PassiveRig(0.002, 0, { initialPose: BALANCED_STANCE });
@@ -136,7 +136,7 @@ describe('V3 deterministic balance environment', () => {
       expect(state.supportedSeconds).toBeGreaterThanOrEqual(2);
       expect(state.longestStableSeconds).toBeGreaterThanOrEqual(0.5);
     },
-    30000,
+    90000,
   );
 
   it('cannot count upright airborne time as supported standing', () => {

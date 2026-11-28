@@ -36,13 +36,26 @@ describe('V3 distance-only training', () => {
     }
     const frame = trainer.finishRound(results);
     expect(frame.stats.actions).toBe(results.reduce((sum, result) => sum + result.attempts, 0));
-    const next = trainer.beginRound(1, 4, true);
-    const short = collectRollouts(next[0]);
+    expect(() => trainer.finishRound(results)).toThrow('Incomplete collection round');
+    expect(trainer.checkpoint().stats).toEqual(frame.stats);
+    if (frame.stats.updates > 0) {
+      expect(frame.phase).toBe('evaluation');
+      expect(() => trainer.beginRound(1, 4, true)).toThrow(
+        'Cannot start a collection round from this state',
+      );
+    }
+  }, 180000);
+
+  it('discards a cancelled partial rollout without changing committed training statistics', () => {
+    const trainer = new DistanceTrainer(37, 5);
+    const before = trainer.checkpoint().stats;
+    const [job] = trainer.beginRound(1, 4, true);
+    const short = collectRollouts(job);
     expect(short.attempts).toBe(4);
     expect(short.episodes).toHaveLength(0);
-    trainer.cancelRound(next[0].round);
+    trainer.cancelRound(job.round);
     expect(() => trainer.finishRound([short])).toThrow('Incomplete collection round');
-    expect(trainer.checkpoint().stats).toEqual(frame.stats);
+    expect(trainer.checkpoint().stats).toEqual(before);
   }, 30000);
 
   it('migrates V1 checkpoints without changing their policy parameters', () => {

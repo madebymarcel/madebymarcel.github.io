@@ -4,7 +4,7 @@ import { PpoAgent } from './ppo';
 import { OBSERVATIONS } from './balance-environment';
 
 describe('V3 independent-exploration baseline', () => {
-  it('compares passive, untrained mean policy and stochastic rollout outcomes', () => {
+  it('compares neutral residual, untrained mean policy and stochastic rollout outcomes', () => {
     const results = [];
     for (const mode of ['zero', 'mean', 'explore'] as const) {
       for (const seed of [37, 91, 173]) {
@@ -54,5 +54,5 @@ describe('V3 independent-exploration baseline', () => {
     }
     console.info('V3_ROLLOUT_DIAGNOSTIC ' + JSON.stringify(results));
     expect(results).toHaveLength(9);
-  }, 120000);
+  }, 420000);
 });

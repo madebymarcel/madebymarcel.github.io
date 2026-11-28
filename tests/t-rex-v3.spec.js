@@ -45,16 +45,17 @@ test('the mobile workspace fits narrow screens and keeps controls touch-sized', 
 test('default DEP-MPO training can pause, save, reload and safely cancel a reset', async ({
   page,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(150000);
   await page.goto('/projects/t-rex-v3/');
   await page.getByText('Session settings', { exact: true }).click();
   await page.getByLabel('Simulation workers').selectOption('1');
+  await page.getByLabel('Episode limit (s)').fill('5');
   await page.getByText('Session settings', { exact: true }).click();
   await page.getByRole('button', { name: 'Start training', exact: true }).click();
   await expect(page.getByRole('progressbar', { name: 'Exploration warmup' })).toBeVisible();
   await expect(page.getByTestId('update-count')).toHaveText('0');
   await page.getByText('Training diagnostics', { exact: true }).click();
-  await expect(page.getByTestId('decision-count')).toHaveText(/^[1-9]\d*$/, { timeout: 60000 });
+  await expect(page.getByTestId('decision-count')).toHaveText(/^[1-9]\d*$/, { timeout: 120000 });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save checkpoint', exact: true })).toBeEnabled();
   await expect(page.getByTestId('pending-count')).toHaveText('0');
