@@ -103,7 +103,7 @@ describe('V3 deterministic balance environment', () => {
     const rig = new PassiveRig(0.002, 0, { initialPose: BALANCED_STANCE });
     const reference = rig.sense();
     const resting = rig.restingCommands(true);
-    expect(Object.values(resting).some((joint) => Math.abs(joint.pitch ?? 0) > 0)).toBe(true);
+    expect(Object.values(resting).some((joint) => Math.abs(joint?.pitch ?? 0) > 0)).toBe(true);
     const commands = posturalCommands(reference, resting, reference, {});
     expect(commands['tail-1']?.pitch).toBeCloseTo(resting['tail-1']?.pitch ?? 0);
     const positive = posturalCommands(reference, resting, reference, { 'tail-1': { pitch: 1 } });
