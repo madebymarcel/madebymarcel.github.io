@@ -9,7 +9,7 @@ are removed from the active tree; Git history is retained.
 - Physics 960 Hz, control 30 Hz (32 fixed integration steps). No wall-clock
   stepping in the learning environment.
 - Bounded signed muscle activations with 60 ms activation lag and a finite
-  force-velocity law. No position motors or hidden balance controller.
+  force-velocity law. No position motors or external stabilizing forces.
 - Contact-normal-dependent circular friction cone, coefficient 0.65.
   The native reduced-mass approximation is disabled.
 - No arbitrary world-frame linear/angular velocity damping. Dissipation
@@ -25,18 +25,31 @@ are removed from the active tree; Git history is retained.
 ## Environment
 
 `BalanceEnvironment.reset(seed, perturbationDegrees)` initializes the same
-body and returns an observation with no commands applied. The seed is a
-32-bit unsigned integer. A balanced reference posture is used only to
-initialize the episode, never to drive muscles. All observable and action
-channels have named, fixed order in `OBSERVATIONS` and `ACTIONS`.
-`step(action)` applies the supplied action vector for up to 32 physics
-steps and returns a transition. The environment itself has no reward function or policy. A caller must reset after termination/truncation.
+body and initializes muscle activation from the reference pose's static
+gravity/contact torque estimate, less passive ligament torque. A bounded
+joint-angle/rate feedback controller maintains the reference posture.
+Learner commands are signed residuals with an initial 25% headroom scale.
+There are no gait targets, pinned segments, position overrides or extra
+external forces. The seed is a 32-bit unsigned integer. The fixed action
+and observation channels remain in `ACTIONS` and `OBSERVATIONS`.
+`step(action)` updates muscle commands for up to 32 physics steps and
+returns a transition. The environment has no locomotion policy or reward.
+A caller must reset after termination/truncation.
 
 An invalid numerical/constraint state is a distinct termination with a
 null observation, not a learnable fall. Valid falls and time limits are
-separate. Support requires measured positive foot normal load and upright
-posture; airborne time cannot count. Standing is measured continuously,
-using the 30 Hz interval-averaged load and COM speed.
+separate. No absolute pelvis height or tilt terminates an episode.
+A fall requires sustained head/torso support (at least 15% of body weight
+for 0.2 seconds) or sustained non-foot support (at least 50% of body weight
+with less than 10% on the feet for 0.5 seconds). Evidence decays when
+contact ceases. Brief impacts and tail contact while feet are loaded do
+not terminate an episode. These are operational locomotion failure
+criteria, not a claim that recovery is impossible. Standing quality is
+separate: measured positive foot load and upright posture are required,
+with no absolute height cutoff; airborne time cannot count. The fall
+reason identifies the contacting segments. Seeded three-second neutral
+residual tests must demonstrate sustained support without head/tail
+ground contact before this environment is accepted.
 
 ## Validation
 
@@ -66,13 +79,14 @@ Complete invalid episodes are discarded before any PPO update. Frequent
 invalid physics stops training and must be investigated. Evaluation uses
 two fixed seeds with the Gaussian mean, and is not an unseen-seed guarantee
 of generalization. Training distance and evaluation distance are reported
-separately. No balance or survival reward, gait target, imitation data, or
-scripted motor controller is used. Forward distance alone can favor a
+separately. No balance or survival reward, gait target or imitation data
+is used. The documented postural controller is shared by all learners. Forward distance alone can favor a
 lunge instead of a sustainable gait; this is the requested objective.
 
 Save/load checkpoints carry network and Adam state, random generator state,
 scores, and best policy. Import requires the same action/observation schema
-and format. Loading starts a new episode and discards unfinished rollout
+and environment version. Older checkpoints cannot be resumed because the
+meaning of actions and fall criteria changed. Loading starts a new episode and discards unfinished rollout
 data; it is not exact in-flight simulation resumption.
 
 ## Correlated exploration and parallel collection

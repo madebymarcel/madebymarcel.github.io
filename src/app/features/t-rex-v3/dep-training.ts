@@ -1,5 +1,6 @@
 import {
   ACTIONS,
+  ENVIRONMENT_VERSION,
   OBSERVATIONS,
   BalanceEnvironment,
   describePhysicsFault,
@@ -39,6 +40,7 @@ export interface DepHistory {
 
 export interface DepCheckpoint {
   readonly format: typeof FORMAT;
+  readonly environmentVersion: typeof ENVIRONMENT_VERSION;
   readonly brain: 'dep' | 'dep-mpo';
   readonly actions: readonly string[];
   readonly observations: readonly string[];
@@ -418,6 +420,9 @@ export class DepTrainer {
       elapsed: collected?.elapsed ?? run.state.elapsed,
       reason: collected?.reason ?? run.state.reason,
       snapshot: collected?.snapshot ?? run.env.snapshot(),
+      ...((collected ? collected.fallReason : run.state.fallReason)
+        ? { fallReason: collected ? collected.fallReason : run.state.fallReason }
+        : {}),
       horizon: this.horizon,
       message: this.playback ? '' : this.message,
       ...(this.lastPhysicsFault
@@ -438,6 +443,7 @@ export class DepTrainer {
   checkpoint(): DepCheckpoint {
     return {
       format: FORMAT,
+      environmentVersion: ENVIRONMENT_VERSION,
       brain: this.brain,
       actions: KEYS,
       observations: OBSERVATIONS,
@@ -471,6 +477,7 @@ export class DepTrainer {
     const saved = data as DepCheckpoint;
     if (
       saved.format !== FORMAT ||
+      saved.environmentVersion !== ENVIRONMENT_VERSION ||
       JSON.stringify(saved.actions) !== JSON.stringify(KEYS) ||
       JSON.stringify(saved.observations) !== JSON.stringify(OBSERVATIONS) ||
       !saved.stats ||

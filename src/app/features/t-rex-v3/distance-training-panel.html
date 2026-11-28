@@ -36,6 +36,9 @@
         <span>Ready for training</span>
         }
       </div>
+      @if (frame()?.fallReason; as reason) {
+      <p class="ds-muted" role="status">{{ reason }}</p>
+      }
     </section>
 
     <section class="ds-card session" aria-labelledby="training-heading">

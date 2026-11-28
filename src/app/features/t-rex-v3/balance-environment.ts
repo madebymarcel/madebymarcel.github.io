@@ -2,10 +2,12 @@ import { isFoot, massCenter } from './biomechanics';
 import { BALANCED_STANCE } from './muscle-profile';
 import { GRAVITY, MASS_KG, PassiveRig, STEP } from './passive-physics';
 import type { ConstraintLocations, PhysicsOptions, PhysicsSnapshot } from './passive-physics';
-import type { Commands } from './neuromuscular';
+import type { Commands, SensorFrame } from './neuromuscular';
+import { FallDetector, posturalCommands } from './posture-control';
 import { AXES, BONES, clampAngles } from './rig';
 import type { Angles, Axis, Vec3 } from './rig';
 
+export const ENVIRONMENT_VERSION = 'posture-contact-v1';
 export const ACTION_HZ = 30;
 export const SUBSTEPS = Math.round(1 / (STEP * ACTION_HZ));
 const WEIGHT = GRAVITY * MASS_KG;
@@ -104,7 +106,7 @@ export function measureSupport(
   footLoadN: number,
   otherLoadN: number,
 ): SupportMetrics {
-  const upright = state.pelvisHeight > 2.4 && -state.sensors.gravityDirection[2] > 0.9;
+  const upright = -state.sensors.gravityDirection[2] > 0.9;
   const supported =
     !invalidPhysics(state) && upright && footLoadN >= 0.75 * WEIGHT && otherLoadN <= 0.05 * WEIGHT;
   const stable = supported && footLoadN <= 1.25 * WEIGHT && Math.hypot(...velocity) < 0.15;
@@ -175,17 +177,22 @@ export interface Transition {
   readonly stableSeconds: number;
   readonly longestStableSeconds: number;
   readonly physicsFault?: PhysicsFault;
+  readonly fallReason?: string;
 }
 
 export function invalidPhysics(state: PhysicsSnapshot): boolean {
   return !state.valid || state.jointGap > 0.03 || state.angleExcess > 3 || state.penetration > 0.03;
 }
 
-// One fixed-rate environment, with no renderer, reward, policy or hidden reflex.
-// The physics body is reset only between episodes. Time and seed are explicit.
+// One fixed-rate environment, with no renderer, reward or locomotion policy.
+// Postural muscle commands and residual actions are explicit. Time and seed are fixed.
 export class BalanceEnvironment {
   private rig: PassiveRig;
   private readonly substeps: number;
+  private readonly reference: SensorFrame;
+  private readonly resting: Commands;
+  private readonly falls = new FallDetector();
+  private fallReason: string | undefined;
   private reason: EndReason = 'running';
   private supportedSeconds = 0;
   private stableSeconds = 0;
@@ -207,6 +214,9 @@ export class BalanceEnvironment {
     }
     this.substeps = Math.round(ratio);
     this.rig = new PassiveRig(0.002, 0, { ...resolution, initialPose: BALANCED_STANCE });
+    this.reference = this.rig.sense();
+    this.resting = this.rig.restingCommands(this.ligaments);
+    this.rig.initializeMuscles(this.resting);
   }
 
   reset(seed: number, perturbationDegrees = 1): Transition {
@@ -228,6 +238,9 @@ export class BalanceEnvironment {
       pose[id] = clampAngles(bone, { ...pose[id], pitch: pose[id].pitch + perturb() });
     }
     this.rig = new PassiveRig(0.002, perturb(), { ...this.resolution, initialPose: pose });
+    this.rig.initializeMuscles(this.resting);
+    this.falls.reset();
+    this.fallReason = undefined;
     this.reason = 'running';
     this.supportedSeconds = 0;
     this.stableSeconds = 0;
@@ -237,12 +250,13 @@ export class BalanceEnvironment {
 
   step(action: readonly number[]): Transition {
     if (this.reason !== 'running') throw new Error('Reset a completed episode before stepping');
-    const commands = decodeActions(action);
+    const residual = decodeActions(action);
     let state = this.rig.snapshot();
     let foot = 0;
     let other = 0;
     let steps = 0;
     for (let i = 0; i < this.substeps; i++) {
+      const commands = posturalCommands(this.reference, this.resting, state.sensors, residual);
       this.rig.step({ ligaments: this.ligaments, mode: 'manual', commands });
       state = this.rig.snapshot();
       steps++;
@@ -253,13 +267,11 @@ export class BalanceEnvironment {
         .reduce((sum, [, contact]) => sum + contact.normalLoadN, 0);
       other += nonFootLoad;
       if (invalidPhysics(state)) this.reason = 'invalid';
-      else if (
-        state.pelvisHeight < 2 ||
-        -sensors.gravityDirection[2] < 0.65 ||
-        nonFootLoad > 0.25 * WEIGHT
-      )
-        this.reason = 'fall';
-      else if (state.seconds >= this.duration) this.reason = 'time-limit';
+      else {
+        this.fallReason = this.falls.step(sensors, this.rig.timestep);
+        if (this.fallReason) this.reason = 'fall';
+        else if (state.seconds >= this.duration) this.reason = 'time-limit';
+      }
       if (this.reason !== 'running') break;
     }
     return this.transition(state, foot / steps, other / steps, steps * this.rig.timestep);
@@ -299,6 +311,7 @@ export class BalanceEnvironment {
       stableSeconds: this.stableSeconds,
       longestStableSeconds: this.longestStableSeconds,
       ...(fault ? { physicsFault: fault } : {}),
+      ...(this.reason === 'fall' && this.fallReason ? { fallReason: this.fallReason } : {}),
     };
   }
 

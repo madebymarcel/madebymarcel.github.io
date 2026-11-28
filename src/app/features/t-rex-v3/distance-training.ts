@@ -1,4 +1,9 @@
-import { ACTIONS, OBSERVATIONS, BalanceEnvironment } from './balance-environment';
+import {
+  ACTIONS,
+  ENVIRONMENT_VERSION,
+  OBSERVATIONS,
+  BalanceEnvironment,
+} from './balance-environment';
 import type { EndReason, Transition } from './balance-environment';
 import type { PhysicsSnapshot } from './passive-physics';
 import { DEFAULT_CORRELATION, PpoAgent, advantages } from './ppo';
@@ -41,12 +46,14 @@ export interface TrainingFrame {
   readonly elapsed: number;
   readonly reason: EndReason;
   readonly snapshot: PhysicsSnapshot;
+  readonly fallReason?: string;
   readonly horizon: number;
   readonly message: string;
 }
 
 export interface Checkpoint {
   readonly format: typeof FORMAT;
+  readonly environmentVersion: typeof ENVIRONMENT_VERSION;
   readonly correlation: number;
   readonly rolloutSeed: number;
   readonly round: number;
@@ -355,6 +362,9 @@ export class DistanceTrainer {
       elapsed: collected?.elapsed ?? run.state.elapsed,
       reason: collected?.reason ?? run.state.reason,
       snapshot: collected?.snapshot ?? run.env.snapshot(),
+      ...((collected ? collected.fallReason : run.state.fallReason)
+        ? { fallReason: collected ? collected.fallReason : run.state.fallReason }
+        : {}),
       horizon: this.horizon,
       message: this.replay ? '' : this.message,
     };
@@ -363,6 +373,7 @@ export class DistanceTrainer {
   checkpoint(): Checkpoint {
     return {
       format: FORMAT,
+      environmentVersion: ENVIRONMENT_VERSION,
       correlation: this.correlation,
       rolloutSeed: this.rolloutSeed,
       round: this.round,
@@ -381,6 +392,7 @@ export class DistanceTrainer {
     const saved = data as Omit<Checkpoint, 'format'> & { format: string };
     if (
       (saved.format !== FORMAT && saved.format !== PREVIOUS_FORMAT) ||
+      saved.environmentVersion !== ENVIRONMENT_VERSION ||
       JSON.stringify(saved.actions) !== JSON.stringify(ACTION_KEYS) ||
       JSON.stringify(saved.observations) !== JSON.stringify(OBSERVATIONS) ||
       !saved.stats
