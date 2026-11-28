@@ -1,13 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-test('V3 opens directly into the training workspace without legacy experiments', async ({ page }) => {
+test('V3 opens directly into the training workspace without legacy experiments', async ({
+  page,
+}) => {
   await page.goto('/projects/');
   await expect(page.getByRole('link', { name: 'Explore T. rex V3', exact: true })).toBeVisible();
   await expect(page.locator('a[href="/projects/t-rex"]')).toHaveCount(0);
   await expect(page.locator('a[href="/projects/t-rex-v2"]')).toHaveCount(0);
   await page.getByRole('link', { name: 'Explore T. rex V3', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'T. rex V3', exact: true })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Live training dinosaur side view' })).toBeInViewport();
+  await expect(
+    page.getByRole('img', { name: 'Live training dinosaur side view' }),
+  ).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Start training', exact: true })).toBeEnabled();
   await expect(page.getByText('DEP-MPO', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Physical validation' })).toHaveCount(0);
@@ -18,7 +22,9 @@ test('V3 opens directly into the training workspace without legacy experiments',
   await expect(page.getByLabel('Simulation workers')).toBeVisible();
 });
 
-test('the mobile workspace fits narrow screens and keeps controls touch-sized', async ({ page }) => {
+test('the mobile workspace fits narrow screens and keeps controls touch-sized', async ({
+  page,
+}) => {
   await page.goto('/projects/t-rex-v3/');
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 844 });
@@ -30,11 +36,15 @@ test('the mobile workspace fits narrow screens and keeps controls touch-sized', 
     const start = page.getByRole('button', { name: 'Start training', exact: true });
     const bounds = await start.boundingBox();
     expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await expect(page.getByRole('img', { name: 'Live training dinosaur side view' })).toBeInViewport();
+    await expect(
+      page.getByRole('img', { name: 'Live training dinosaur side view' }),
+    ).toBeInViewport();
   }
 });
 
-test('default DEP-MPO training can pause, save, reload and safely cancel a reset', async ({ page }) => {
+test('default DEP-MPO training can pause, save, reload and safely cancel a reset', async ({
+  page,
+}) => {
   test.setTimeout(90000);
   await page.goto('/projects/t-rex-v3/');
   await page.getByText('Session settings', { exact: true }).click();
