@@ -1,15 +1,9 @@
 import { Component, computed, signal } from '@angular/core';
 import type { OnDestroy } from '@angular/core';
-import { ACTIONS, OBSERVATIONS } from './balance-environment';
-import type {
-  Brain,
-  BrainCheckpoint,
-  BrainFrame,
-  BrainJob,
-  BrainResult,
-} from './training-protocol';
+import type { BrainCheckpoint, BrainFrame, BrainJob, BrainResult } from './training-protocol';
 import type { TrainingRequest, TrainingResponse } from './distance-training.worker';
-import { projectRig, viewBox } from './rig';
+import { BALANCED_STANCE } from './muscle-profile';
+import { poseRig, projectRig, viewBox } from './rig';
 import type { RolloutResponse } from './rollout.worker';
 
 interface Collection {
@@ -33,26 +27,96 @@ export class DistanceTrainingPanel implements OnDestroy {
   protected readonly running = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
-  protected readonly brain = signal<Brain>('dep');
   protected readonly seed = signal(37);
   protected readonly horizon = signal(30);
   protected readonly lanes = signal(4);
   protected readonly collectingActions = signal(0);
-  protected readonly actionCount = ACTIONS.length;
-  protected readonly observationCount = OBSERVATIONS.length;
+  protected readonly resetConfirmation = signal(false);
+  protected readonly validSettings = computed(
+    () =>
+      Number.isSafeInteger(this.seed()) &&
+      this.seed() >= 0 &&
+      this.seed() <= 0xffffffff &&
+      Number.isFinite(this.horizon()) &&
+      this.horizon() >= 5 &&
+      this.horizon() <= 120,
+  );
   protected readonly projection = computed(() => {
     const frame = this.frame();
-    if (!frame?.snapshot.valid) return null;
-    const shapes = projectRig(frame.snapshot.pose, 'side');
-    return { shapes, box: viewBox(shapes, 'side') };
+    if (frame && !frame.snapshot.valid) return null;
+    const pose = frame?.snapshot.pose ?? poseRig(BALANCED_STANCE);
+    const origin = pose.find((part) => part.bone.id === 'pelvis')?.start[0] ?? 0;
+    // Follow the pelvis horizontally without progressively zooming out.
+    // The moving metre marks retain a world-space reference on the floor.
+    const relative = pose.map((part) => ({
+      ...part,
+      start: [part.start[0] - origin, part.start[1], part.start[2]] as const,
+      end: [part.end[0] - origin, part.end[1], part.end[2]] as const,
+    }));
+    const shapes = projectRig(relative, 'side');
+    const ticks = Array.from({ length: 18 }, (_, i) => Math.floor(origin) + i - 9 - origin);
+    return { shapes, box: viewBox(shapes, 'side'), ticks };
   });
-
-  protected setBrain(value: string): void {
-    if (value === 'dep' || value === 'dep-mpo' || value === 'ppo') this.brain.set(value);
-  }
+  protected readonly status = computed(() => {
+    const frame = this.frame();
+    if (frame?.phase === 'blocked') return 'Blocked';
+    if (!frame) return this.running() ? 'Starting' : 'Ready';
+    if (!this.running()) return 'Paused';
+    if (frame.phase === 'replay') return 'Replay';
+    if (frame.phase === 'evaluation') return 'Evaluating';
+    if (frame.brain === 'dep' || (frame.brain === 'dep-mpo' && frame.stats.updates === 0)) {
+      return 'Exploring';
+    }
+    return 'Learning';
+  });
+  protected readonly primaryLabel = computed(() => {
+    const frame = this.frame();
+    if (this.running()) return 'Pause';
+    if (!frame) return 'Start training';
+    if (frame.phase === 'blocked') return 'New session';
+    if (frame.phase === 'replay' && frame.reason === 'running') return 'Continue replay';
+    return 'Resume training';
+  });
+  protected readonly warmupCount = computed(() => {
+    const frame = this.frame();
+    return Math.min(frame?.replaySize ?? 0, frame?.warmup ?? 2048);
+  });
+  protected readonly brainLabel = computed(() => {
+    const brain = this.frame()?.brain;
+    return brain === 'ppo' ? 'PPO (imported)' : brain === 'dep' ? 'DEP' : 'DEP-MPO';
+  });
 
   protected seconds(value: number | null | undefined): string {
     return value == null ? 'Not measured' : value.toFixed(2) + ' s';
+  }
+
+  protected toggleTraining(settings: HTMLDetailsElement): void {
+    if (this.running()) {
+      this.pause();
+      return;
+    }
+    if (this.busy()) return;
+    const frame = this.frame();
+    if (!frame) this.start();
+    else if (frame.phase === 'blocked' || !this.worker) {
+      settings.open = true;
+      this.resetConfirmation.set(true);
+      settings.querySelector('summary')?.focus();
+    } else if (frame.phase === 'replay' && frame.reason === 'running') this.continueReplay();
+    else this.resume();
+  }
+
+  protected newSession(): void {
+    if (!this.busy() && !this.running()) this.resetConfirmation.set(true);
+  }
+
+  protected cancelNewSession(): void {
+    this.resetConfirmation.set(false);
+  }
+
+  protected confirmNewSession(): void {
+    if (!this.resetConfirmation()) return;
+    this.start();
   }
 
   protected enableMpo(): void {
@@ -74,7 +138,7 @@ export class DistanceTrainingPanel implements OnDestroy {
   }
 
   protected distance(value: number | null): string {
-    return value === null ? 'Not measured' : value.toFixed(3) + ' m';
+    return value === null ? 'Not measured' : value.toFixed(2) + ' m';
   }
 
   private ensureWorker(): Worker {
@@ -101,7 +165,6 @@ export class DistanceTrainingPanel implements OnDestroy {
         this.download(data.checkpoint);
       } else {
         this.frame.set(data.frame);
-        this.brain.set(data.frame.brain);
         if (
           data.frame.phase === 'blocked' ||
           (data.frame.phase === 'replay' && data.frame.reason !== 'running')
@@ -213,11 +276,12 @@ export class DistanceTrainingPanel implements OnDestroy {
     this.error.set(message);
   }
 
-  protected start(): void {
-    if (this.busy() || this.running()) return;
+  private start(): void {
+    if (this.busy() || this.running() || !this.validSettings()) return;
+    this.resetConfirmation.set(false);
     this.error.set('');
     this.running.set(true);
-    this.send({ type: 'start', brain: this.brain(), seed: this.seed(), horizon: this.horizon() });
+    this.send({ type: 'start', brain: 'dep-mpo', seed: this.seed(), horizon: this.horizon() });
   }
 
   protected pause(): void {
@@ -236,6 +300,7 @@ export class DistanceTrainingPanel implements OnDestroy {
 
   protected resume(): void {
     if (this.busy() || this.running() || !this.frame() || !this.worker) return;
+    this.resetConfirmation.set(false);
     this.error.set('');
     this.running.set(true);
     this.send({ type: 'train' });
@@ -243,6 +308,7 @@ export class DistanceTrainingPanel implements OnDestroy {
 
   protected replayBest(): void {
     if (this.busy() || this.running() || !this.worker) return;
+    this.resetConfirmation.set(false);
     this.error.set('');
     this.running.set(true);
     this.send({ type: 'replay' });
@@ -267,6 +333,7 @@ export class DistanceTrainingPanel implements OnDestroy {
 
   protected async load(file: File | null): Promise<void> {
     if (!file || this.running() || this.busy()) return;
+    this.resetConfirmation.set(false);
     this.error.set('');
     this.busy.set(true);
     try {
