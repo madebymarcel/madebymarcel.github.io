@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACTIONS,
+  ACTION_HZ,
   OBSERVATIONS,
+  SUBSTEPS,
   BalanceEnvironment,
   decodeActions,
   measureSupport,
   seededRandom,
 } from './balance-environment';
 import { BALANCED_STANCE } from './muscle-profile';
-import { GRAVITY, MASS_KG, PassiveRig } from './passive-physics';
+import { GRAVITY, MASS_KG, PassiveRig, STEP } from './passive-physics';
 
 describe('V3 deterministic balance environment', () => {
   it('provides stable, unique action and observation schemas', () => {
@@ -22,6 +24,21 @@ describe('V3 deterministic balance environment', () => {
     expect(() => decodeActions([])).toThrow('Invalid action vector');
     expect(() => decodeActions(ACTIONS.map(() => NaN))).toThrow('Invalid action vector');
     expect(() => decodeActions(ACTIONS.map(() => 2))).toThrow('Invalid action vector');
+  });
+
+  it('uses the validated 960 Hz physics at the unchanged 30 Hz control rate', () => {
+    expect(STEP).toBe(1 / 960);
+    expect(new PassiveRig().timestep).toBe(STEP);
+    expect(ACTION_HZ).toBe(30);
+    expect(SUBSTEPS).toBe(32);
+    const env = new BalanceEnvironment(5);
+    const reference = new BalanceEnvironment(5, true, { timestep: 1 / 960, iterations: 100 });
+    expect(env.reset(42)).toEqual(reference.reset(42));
+    const action = ACTIONS.map(() => 0);
+    const transition = env.step(action);
+    expect(transition.elapsed).toBeCloseTo(1 / ACTION_HZ, 12);
+    expect(transition).toEqual(reference.step(action));
+    expect(env.snapshot()).toEqual(reference.snapshot());
   });
 
   it('replays the same seeded episode independently of previous runs', () => {

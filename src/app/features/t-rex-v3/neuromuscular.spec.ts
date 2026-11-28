@@ -40,7 +40,7 @@ describe('T. rex V3 neuromuscular system', () => {
     const rig = new PassiveRig(2, 0);
     const id = 'left-lower-leg';
     const before = rig.sense().joints.find((joint) => joint.id === id)!;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < Math.round(0.0125 / STEP); i++) {
       rig.step({ ligaments: false, mode: 'manual', commands: { [id]: { pitch: 1, yaw: 1 } } });
     }
     const state = rig.snapshot();
@@ -62,7 +62,7 @@ describe('T. rex V3 neuromuscular system', () => {
     expect(rig.sense().leftFootClearanceM).toBeCloseTo(0.02, 4);
     expect(rig.sense().rightFootClearanceM).toBeCloseTo(0.02, 4);
     let maximumLoad = 0;
-    for (let i = 0; i < 48; i++) {
+    for (let i = 0; i < Math.round(0.1 / STEP); i++) {
       rig.step({ ligaments: true, mode: 'off', commands: {} });
       const sensors = rig.sense();
       maximumLoad = Math.max(maximumLoad, sensors.leftFootLoadN + sensors.rightFootLoadN);

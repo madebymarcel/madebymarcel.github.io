@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'src/app/features/t-rex-v3/physical-constants.ts'
       - 'scripts/trex-v3-dep-physics.mjs'
       - '.github/workflows/trex-v3-dep-physics.yml'
   workflow_dispatch:
