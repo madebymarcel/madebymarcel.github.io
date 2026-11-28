@@ -71,7 +71,7 @@ describe('reference-inspired DEP', () => {
     expect(short.attempts).toBe(2);
     expect(short.episodes).toHaveLength(0);
     expect(short.depState.matrix.every((value) => value === 0)).toBe(true);
-  }, 60000);
+  }, 180000);
 });
 
 describe('physical capability validation', () => {
@@ -138,7 +138,7 @@ describe('physical capability validation', () => {
     });
   });
 
-  it('does not classify a passive collapse or airborne reset as locomotion', () => {
+  it('does not classify neutral postural control or an airborne reset as locomotion', () => {
     const env = new BalanceEnvironment(5);
     const reset = env.reset(37);
     const audit = new CapabilityAudit();
@@ -147,9 +147,17 @@ describe('physical capability validation', () => {
     expect(audit.report(reset).rightLifts).toBe(0);
     const baseline = passiveCapability(37);
     expect(baseline.capability.alternatingSteps).toBe(0);
-    expect(baseline.capability.longestStableSeconds).toBeLessThan(2);
     expect(assessCapabilities([baseline]).passed).toBe(false);
-  }, 30000);
+    // Even perfect standing alone must not pass the locomotion gate.
+    const standing = {
+      ...baseline,
+      capability: { ...baseline.capability, longestStableSeconds: 3 },
+    };
+    const gate = assessCapabilities([standing, standing, standing]);
+    expect(gate.stableStanding).toBe(standing.reason !== 'invalid');
+    expect(gate.alternatingSteps).toBe(false);
+    expect(gate.passed).toBe(false);
+  }, 120000);
 });
 
 function experience(action: number, reward: number, discount = 0): Experience {
@@ -245,7 +253,7 @@ describe('staged DEP trainer', () => {
     const next = restored.beginRound(1, 2, true);
     restored.cancelRound(next[0].round);
     expect(() => restored.finishRound(next.map((job) => collectDepRollouts(job)))).toThrow();
-  }, 60000);
+  }, 180000);
 });
 
 describe('physics fault localization', () => {

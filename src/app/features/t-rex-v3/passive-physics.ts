@@ -11,7 +11,7 @@ import {
 } from 'cannon-es';
 import { AXES, BONES, poseRig } from './rig';
 import type { Angles, Axis, Bone, PosedBone, Vec3 } from './rig';
-import { isFoot } from './biomechanics';
+import { isFoot, staticEquilibrium } from './biomechanics';
 import { collisionExcluded } from './collision-policy';
 import { CoulombSolver } from './coulomb-solver';
 import type { MechanicsFrame, JointMechanics, SupportPoint } from './biomechanics';
@@ -353,6 +353,30 @@ class Joint extends PointToPointConstraint {
     };
   }
 
+  restingActivation(axis: Axis, requiredNm: number, ligaments: boolean): number {
+    const state = jointState(this.parent, this.child);
+    const [min, max] = this.child.bone.limits[axis];
+    const capacity = this.maximumNm(axis);
+    if (capacity <= 0) return 0;
+    const passive = ligaments
+      ? ligamentTorque(
+          state.angles[axis],
+          0,
+          min * DEG,
+          max * DEG,
+          this.inertia(state.gradients[axis]),
+        )
+      : 0;
+    return Math.max(-1, Math.min(1, (requiredNm - passive) / capacity));
+  }
+
+  initializeActivation(commands: Commands): void {
+    for (const axis of AXES) {
+      const target = commands[this.child.bone.id]?.[axis] ?? 0;
+      this.activation[axis] = this.maximumNm(axis) > 0 ? target : 0;
+    }
+  }
+
   drive(ligaments: boolean, powered: boolean, commands: Commands): void {
     const state = jointState(this.parent, this.child);
     for (const axis of AXES) {
@@ -617,6 +641,21 @@ export class PassiveRig {
 
   mechanics(tolerance = 0.005): MechanicsFrame {
     return mechanicsFrame(this.segments, this.joints, this.ground, this.world.contacts, tolerance);
+  }
+
+  restingCommands(ligaments: boolean): Commands {
+    const equilibrium = staticEquilibrium(this.mechanics());
+    const joints = new Map(this.joints.map((joint) => [joint.mechanics().id, joint]));
+    const commands: Record<string, Partial<Record<Axis, number>>> = {};
+    for (const { id, axis, requiredNm } of equilibrium.requirements) {
+      (commands[id] ??= {})[axis] = joints.get(id)!.restingActivation(axis, requiredNm, ligaments);
+    }
+    return commands;
+  }
+
+  initializeMuscles(commands: Commands): void {
+    if (this.steps !== 0) throw new Error('Muscles can only be initialized at reset');
+    for (const joint of this.joints) joint.initializeActivation(commands);
   }
 
   contactForces() {

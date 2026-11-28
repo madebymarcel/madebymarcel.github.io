@@ -94,6 +94,7 @@ export function collectDepRollouts(
     elapsed: state.elapsed,
     reason: state.reason,
     snapshot: env.snapshot(),
+    ...(state.fallReason ? { fallReason: state.fallReason } : {}),
   });
   while (attempts < job.minimumActions && episodes.length < job.minimumActions + 8) {
     if (episodes.length) state = reset();

@@ -26,6 +26,7 @@ export interface RolloutView {
   readonly elapsed: number;
   readonly reason: EndReason;
   readonly snapshot: PhysicsSnapshot;
+  readonly fallReason?: string;
 }
 
 export interface RolloutProgress {
@@ -73,6 +74,7 @@ export function collectRollouts(
     elapsed: state.elapsed,
     reason: state.reason,
     snapshot: env.snapshot(),
+    ...(state.fallReason ? { fallReason: state.fallReason } : {}),
   });
   while (attempts < job.minimumActions && episodes.length < job.minimumActions + 8) {
     if (episodes.length) state = reset();

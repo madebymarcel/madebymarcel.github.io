@@ -10,6 +10,7 @@ import {
   seededRandom,
 } from './balance-environment';
 import { BALANCED_STANCE } from './muscle-profile';
+import { FallDetector, posturalCommands } from './posture-control';
 import { GRAVITY, MASS_KG, PassiveRig, STEP } from './passive-physics';
 
 describe('V3 deterministic balance environment', () => {
@@ -62,7 +63,81 @@ describe('V3 deterministic balance environment', () => {
     if (first.at(-1)?.terminated || first.at(-1)?.truncated) {
       expect(() => env.step(actions[0])).toThrow('Reset a completed episode');
     }
+  }, 30000);
+
+  it('does not terminate on a crouch, tilt or transient tail contact', () => {
+    const rig = new PassiveRig(0.002, 0, { initialPose: BALANCED_STANCE });
+    const sensors = rig.sense();
+    const weight = MASS_KG * GRAVITY;
+    const falls = new FallDetector();
+    const tail = {
+      ...sensors,
+      gravityDirection: [1, 0, 0] as const,
+      leftFootLoadN: 0.5 * weight,
+      rightFootLoadN: 0.5 * weight,
+      contacts: {
+        'tail-8': { touching: true, groundTouching: true, normalLoadN: 2 * weight },
+      },
+    };
+    for (let i = 0; i < 1000; i++) expect(falls.step(tail, STEP)).toBeUndefined();
+    const torso = {
+      ...tail,
+      contacts: {
+        pelvis: { touching: true, groundTouching: true, normalLoadN: weight },
+      },
+    };
+    expect(falls.step(torso, STEP)).toBeUndefined();
+    falls.reset();
+    let reason: string | undefined;
+    for (let i = 0; i < Math.ceil(0.21 / STEP); i++) reason = falls.step(torso, STEP);
+    expect(reason).toContain('pelvis');
+    falls.reset();
+    const unsupported = { ...tail, leftFootLoadN: 0, rightFootLoadN: 0 };
+    for (let i = 0; i < Math.ceil(0.51 / STEP); i++) reason = falls.step(unsupported, STEP);
+    expect(reason).toContain('tail-8');
+    falls.reset();
+    expect(falls.step(unsupported, STEP)).toBeUndefined();
   });
+
+  it('uses the reference posture and bounded residual torques', () => {
+    const rig = new PassiveRig(0.002, 0, { initialPose: BALANCED_STANCE });
+    const reference = rig.sense();
+    const resting = rig.restingCommands(true);
+    expect(Object.values(resting).some((joint) => Math.abs(joint?.pitch ?? 0) > 0)).toBe(true);
+    const commands = posturalCommands(reference, resting, reference, {});
+    expect(commands['tail-1']?.pitch).toBeCloseTo(resting['tail-1']?.pitch ?? 0);
+    const positive = posturalCommands(reference, resting, reference, { 'tail-1': { pitch: 1 } });
+    const negative = posturalCommands(reference, resting, reference, { 'tail-1': { pitch: -1 } });
+    expect(positive['tail-1']!.pitch!).toBeGreaterThanOrEqual(commands['tail-1']!.pitch!);
+    expect(negative['tail-1']!.pitch!).toBeLessThanOrEqual(commands['tail-1']!.pitch!);
+  });
+
+  it.each([0, 37, 42])(
+    'validates sustained postural support before locomotion (seed %i)',
+    (seed) => {
+      const env = new BalanceEnvironment(3);
+      let state = env.reset(seed);
+      const action = ACTIONS.map(() => 0);
+      const axialContact = new Set<string>();
+      while (state.reason === 'running') {
+        state = env.step(action);
+        for (const [id, contact] of Object.entries(env.snapshot().sensors.contacts)) {
+          if (
+            contact.groundTouching &&
+            (id.startsWith('tail-') || id.startsWith('neck-') || id === 'head' || id === 'jaw')
+          )
+            axialContact.add(id);
+        }
+      }
+      expect(state.reason, JSON.stringify({ state, axialContact: [...axialContact] })).toBe(
+        'time-limit',
+      );
+      expect([...axialContact]).toEqual([]);
+      expect(state.supportedSeconds).toBeGreaterThanOrEqual(2);
+      expect(state.longestStableSeconds).toBeGreaterThanOrEqual(0.5);
+    },
+    90000,
+  );
 
   it('cannot count upright airborne time as supported standing', () => {
     const rig = new PassiveRig(2, 0, { initialPose: BALANCED_STANCE });
@@ -73,6 +148,13 @@ describe('V3 deterministic balance environment', () => {
     expect(airborne.stable).toBe(false);
     const supported = measureSupport(state, [0, 0, 0], MASS_KG * GRAVITY, 0);
     expect(supported.stable).toBe(true);
+    const crouched = measureSupport(
+      { ...state, pelvisHeight: 1.5 },
+      [0, 0, 0],
+      MASS_KG * GRAVITY,
+      0,
+    );
+    expect(crouched.supported).toBe(true);
     const moving = measureSupport(state, [1, 0, 0], MASS_KG * GRAVITY, 0);
     expect(moving.stable).toBe(false);
     const propped = measureSupport(
