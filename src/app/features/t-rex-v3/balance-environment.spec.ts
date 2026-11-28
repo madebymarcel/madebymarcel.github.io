@@ -148,7 +148,12 @@ describe('V3 deterministic balance environment', () => {
     expect(airborne.stable).toBe(false);
     const supported = measureSupport(state, [0, 0, 0], MASS_KG * GRAVITY, 0);
     expect(supported.stable).toBe(true);
-    const crouched = measureSupport({ ...state, pelvisHeight: 1.5 }, [0, 0, 0], MASS_KG * GRAVITY, 0);
+    const crouched = measureSupport(
+      { ...state, pelvisHeight: 1.5 },
+      [0, 0, 0],
+      MASS_KG * GRAVITY,
+      0,
+    );
     expect(crouched.supported).toBe(true);
     const moving = measureSupport(state, [1, 0, 0], MASS_KG * GRAVITY, 0);
     expect(moving.stable).toBe(false);
