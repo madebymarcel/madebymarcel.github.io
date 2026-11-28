@@ -6,7 +6,7 @@ are removed from the active tree; Git history is retained.
 ## Body and physics
 
 - One shared deterministic rigid-body simulation for UI and learning.
-- Physics 480 Hz, control 30 Hz (16 fixed integration steps). No wall-clock
+- Physics 960 Hz, control 30 Hz (32 fixed integration steps). No wall-clock
   stepping in the learning environment.
 - Bounded signed muscle activations with 60 ms activation lag and a finite
   force-velocity law. No position motors or hidden balance controller.
@@ -29,7 +29,7 @@ body and returns an observation with no commands applied. The seed is a
 32-bit unsigned integer. A balanced reference posture is used only to
 initialize the episode, never to drive muscles. All observable and action
 channels have named, fixed order in `OBSERVATIONS` and `ACTIONS`.
-`step(action)` applies the supplied action vector for up to 16 physics
+`step(action)` applies the supplied action vector for up to 32 physics
 steps and returns a transition. The environment itself has no reward function or policy. A caller must reset after termination/truncation.
 
 An invalid numerical/constraint state is a distinct termination with a
@@ -193,5 +193,11 @@ altering the 30 Hz controller, body, reward or thresholds. Then run a
 closed-loop DEP comparison using the strongest tested numerical candidate
 and the same seeds and decision budgets. A successful diagnostic
 workflow means the measurements completed, not that the candidate has
-repaired every failure. Production resolution remains unchanged until
-a candidate is supported by measurements.
+repaired every failure. PR #81 measured 19 invalid episodes out of 116 at
+480 Hz and zero out of 106 at 960 Hz with the original 100 solver iterations.
+All 11 captured faults replayed without invalid physics at the finer timestep.
+Production now uses that validated numerical setting; the 480 Hz diagnostic
+baseline remains explicit. The 30 Hz controller and validity bounds are unchanged.
+The finer resolution increases computational cost and does not establish walking.
+Start a fresh training session for the new resolution rather than mixing old
+480 Hz replay, controller history and evaluation statistics with new results.

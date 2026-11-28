@@ -2,7 +2,7 @@ import { Body, Box, Plane, Vec3, World } from 'cannon-es';
 import { describe, expect, it } from 'vitest';
 import { CoulombSolver } from './coulomb-solver';
 import { collisionExcluded } from './collision-policy';
-import { ACTIONS, decodeActions, seededRandom } from './balance-environment';
+import { ACTIONS, SUBSTEPS, decodeActions, seededRandom } from './balance-environment';
 import { BALANCED_STANCE } from './muscle-profile';
 import { FRICTION, GRAVITY, MASS_KG, PassiveRig, STEP } from './passive-physics';
 import { BONES } from './rig';
@@ -95,8 +95,8 @@ describe('V3 physics invariants', () => {
       let maxGap = 0;
       let maxExcess = 0;
       let positiveWorkJ = 0;
-      for (let i = 0; i < 240; i++) {
-        if (i % 16 === 0) {
+      for (let i = 0; i < Math.round(0.5 / STEP); i++) {
+        if (i % SUBSTEPS === 0) {
           commands = decodeActions(ACTIONS.map(() => 0.4 * (2 * random() - 1)));
         }
         rig.step({ mode: 'manual', ligaments: false, commands });
