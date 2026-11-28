@@ -29,13 +29,12 @@
         }
       </div>
       <div class="stage-footer">
-        <span>{{ brainLabel() }}</span>
         @if (frame(); as state) {
         <span>{{ seconds(state.elapsed) }}</span>
         <span>{{ distance(state.distanceM) }}</span>
         <span>{{ state.reason === 'running' ? 'Active episode' : state.reason }}</span>
         } @else {
-        <span>30 Hz control · 960 Hz physics</span>
+        <span>Ready for training</span>
         }
       </div>
     </section>
@@ -63,7 +62,7 @@
           class="ds-button primary-action"
           type="button"
           [disabled]="!running() && (busy() || (!frame() && !validSettings()))"
-          (click)="toggleTraining()"
+          (click)="toggleTraining(settingsPanel)"
         >
           {{ primaryLabel() }}
         </button>
@@ -129,28 +128,6 @@
         }
         }
       </div>
-      @if (resetConfirmation()) {
-      <div class="reset-confirmation">
-        <p>Start over? Unsaved training progress will be lost.</p>
-        <div class="action-grid">
-          <button
-            class="ds-button ds-button--secondary"
-            type="button"
-            (click)="cancelNewSession()"
-          >
-            Cancel
-          </button>
-          <button
-            class="ds-button"
-            type="button"
-            [disabled]="busy() || running() || !validSettings()"
-            (click)="confirmNewSession()"
-          >
-            Start fresh
-          </button>
-        </div>
-      </div>
-      }
       @if (frame(); as state) {
       @if (state.brain === 'dep-mpo' && state.stats.updates === 0) {
       <div class="warmup">
@@ -200,7 +177,7 @@
     </section>
   </div>
 
-  <details class="ds-card disclosure">
+  <details #settingsPanel class="ds-card disclosure">
     <summary>Session settings</summary>
     <div class="detail-content">
       <div class="settings-grid">
@@ -255,15 +232,37 @@
       @if (!validSettings()) {
       <p class="ds-error" role="alert">Enter a valid seed and an episode limit from 5 to 120 seconds.</p>
       }
-      @if (frame() && frame()?.phase !== 'blocked') {
+      @if (frame() && frame()?.phase !== 'blocked' && !resetConfirmation()) {
       <button
         class="ds-button ds-button--secondary"
         type="button"
-        [disabled]="running() || busy() || resetConfirmation()"
+        [disabled]="running() || busy()"
         (click)="newSession()"
       >
         New session
       </button>
+      }
+      @if (resetConfirmation()) {
+      <div class="reset-confirmation">
+        <p>Start over? Unsaved training progress will be lost.</p>
+        <div class="action-grid">
+          <button
+            class="ds-button ds-button--secondary"
+            type="button"
+            (click)="cancelNewSession()"
+          >
+            Cancel
+          </button>
+          <button
+            class="ds-button"
+            type="button"
+            [disabled]="busy() || running() || !validSettings()"
+            (click)="confirmNewSession()"
+          >
+            Start fresh
+          </button>
+        </div>
+      </div>
       }
     </div>
   </details>

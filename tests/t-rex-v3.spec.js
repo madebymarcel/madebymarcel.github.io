@@ -23,8 +23,8 @@ test('the mobile workspace fits narrow screens and keeps controls touch-sized', 
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 844 });
     const dimensions = await page.evaluate(() => ({
-      scroll: document.documentElement.scrollWidth,
-      viewport: document.documentElement.clientWidth,
+      scroll: globalThis.document.documentElement.scrollWidth,
+      viewport: globalThis.document.documentElement.clientWidth,
     }));
     expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.viewport + 1);
     const start = page.getByRole('button', { name: 'Start training', exact: true });
@@ -61,6 +61,7 @@ test('default DEP-MPO training can pause, save, reload and safely cancel a reset
   await expect(page.getByTestId('episode-count')).toHaveText(savedEpisodes ?? '');
   await expect(page.getByTestId('replay-count')).toHaveText(savedReplay ?? '');
   await expect(page.getByRole('button', { name: 'Resume training', exact: true })).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByText('Session settings', { exact: true }).click();
   await page.getByRole('button', { name: 'New session', exact: true }).click();
   await expect(page.getByText('Start over? Unsaved training progress will be lost.')).toBeVisible();

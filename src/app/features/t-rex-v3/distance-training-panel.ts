@@ -1,11 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import type { OnDestroy } from '@angular/core';
-import type {
-  BrainCheckpoint,
-  BrainFrame,
-  BrainJob,
-  BrainResult,
-} from './training-protocol';
+import type { BrainCheckpoint, BrainFrame, BrainJob, BrainResult } from './training-protocol';
 import type { TrainingRequest, TrainingResponse } from './distance-training.worker';
 import { BALANCED_STANCE } from './muscle-profile';
 import { poseRig, projectRig, viewBox } from './rig';
@@ -95,7 +90,7 @@ export class DistanceTrainingPanel implements OnDestroy {
     return value == null ? 'Not measured' : value.toFixed(2) + ' s';
   }
 
-  protected toggleTraining(): void {
+  protected toggleTraining(settings: HTMLDetailsElement): void {
     if (this.running()) {
       this.pause();
       return;
@@ -103,8 +98,11 @@ export class DistanceTrainingPanel implements OnDestroy {
     if (this.busy()) return;
     const frame = this.frame();
     if (!frame) this.start();
-    else if (frame.phase === 'blocked' || !this.worker) this.resetConfirmation.set(true);
-    else if (frame.phase === 'replay' && frame.reason === 'running') this.continueReplay();
+    else if (frame.phase === 'blocked' || !this.worker) {
+      settings.open = true;
+      this.resetConfirmation.set(true);
+      settings.querySelector('summary')?.focus();
+    } else if (frame.phase === 'replay' && frame.reason === 'running') this.continueReplay();
     else this.resume();
   }
 
