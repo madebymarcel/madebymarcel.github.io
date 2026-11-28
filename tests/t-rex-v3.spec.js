@@ -1,59 +1,70 @@
 import { expect, test } from '@playwright/test';
 
-test('V3 is the only dinosaur project and exposes the physical rig', async ({ page }) => {
+test('V3 opens directly into the training workspace without legacy experiments', async ({ page }) => {
   await page.goto('/projects/');
   await expect(page.getByRole('link', { name: 'Explore T. rex V3', exact: true })).toBeVisible();
   await expect(page.locator('a[href="/projects/t-rex"]')).toHaveCount(0);
   await expect(page.locator('a[href="/projects/t-rex-v2"]')).toHaveCount(0);
   await page.getByRole('link', { name: 'Explore T. rex V3', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'T. rex V3', exact: true })).toBeVisible();
-  await expect(
-    page.getByRole('img', { name: 'side view of the articulated T. rex skeleton' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('img', { name: 'top view of the articulated T. rex skeleton' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Balanced start' }).click();
-  await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  await expect(page.getByText('Mass: 8000 kg (estimated)')).toBeVisible();
-  await page.getByRole('button', { name: 'Return to rig' }).click();
-  await expect(page.getByRole('button', { name: 'Return to rig' })).toBeDisabled();
+  await expect(page.getByRole('img', { name: 'Live training dinosaur side view' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Start training', exact: true })).toBeEnabled();
+  await expect(page.getByText('DEP-MPO', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Physical validation' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Joint inspector' })).toHaveCount(0);
+  await expect(page.getByLabel('Brain')).toHaveCount(0);
+  await expect(page.getByLabel('Simulation workers')).not.toBeVisible();
+  await page.getByText('Session settings', { exact: true }).click();
+  await expect(page.getByLabel('Simulation workers')).toBeVisible();
 });
 
-test('starts the distance learning worker and exposes separate training metrics', async ({
-  page,
-}) => {
+test('the mobile workspace fits narrow screens and keeps controls touch-sized', async ({ page }) => {
   await page.goto('/projects/t-rex-v3/');
-  await page.getByLabel('Brain').selectOption('ppo');
-  await page.getByLabel('Simulation workers').selectOption('2');
-  await page.getByRole('button', { name: 'Start training', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Training progress' })).toBeVisible();
-  await expect(page.getByText('PPO updates: 0')).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Live training dinosaur side view' })).toBeVisible();
-  await expect(page.getByText('Invalid training episodes:', { exact: false })).toBeVisible();
-  await expect(page.getByText('Uncommitted decisions this round: 0')).not.toBeVisible({
-    timeout: 20000,
-  });
-  const pause = page.getByRole('button', { name: 'Pause training or replay' });
-  if (await pause.isEnabled()) await pause.click();
-  await expect(page.getByRole('button', { name: 'Save learning checkpoint' })).toBeEnabled();
-  await expect(page.getByText('Uncommitted decisions this round: 0')).toBeVisible();
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    const dimensions = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      viewport: document.documentElement.clientWidth,
+    }));
+    expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.viewport + 1);
+    const start = page.getByRole('button', { name: 'Start training', exact: true });
+    const bounds = await start.boundingBox();
+    expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole('img', { name: 'Live training dinosaur side view' })).toBeInViewport();
+  }
 });
 
-test('starts pure DEP and preserves collected memory when enabling experimental MPO', async ({
-  page,
-}) => {
+test('default DEP-MPO training can pause, save, reload and safely cancel a reset', async ({ page }) => {
+  test.setTimeout(90000);
   await page.goto('/projects/t-rex-v3/');
-  await expect(page.getByLabel('Brain')).toHaveValue('dep');
+  await page.getByText('Session settings', { exact: true }).click();
   await page.getByLabel('Simulation workers').selectOption('1');
+  await page.getByText('Session settings', { exact: true }).click();
   await page.getByRole('button', { name: 'Start training', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Pure DEP capability audit' })).toBeVisible();
-  await expect(page.getByText(/^Action decisions: [1-9]\d*$/)).toBeVisible({ timeout: 40000 });
-  const pause = page.getByRole('button', { name: 'Pause training or replay' });
-  if (await pause.isEnabled()) await pause.click();
-  await expect(page.getByRole('button', { name: 'Save learning checkpoint' })).toBeEnabled();
-  const memory = await page.getByText(/^Replay memory:/).textContent();
-  await page.getByRole('button', { name: 'Enable experimental MPO (keep DEP memory)' }).click();
-  await expect(page.getByText('Brain: dep-mpo', { exact: true })).toBeVisible();
-  await expect(page.getByText(/^Replay memory:/)).toHaveText(memory ?? '');
+  await expect(page.getByRole('progressbar', { name: 'Exploration warmup' })).toBeVisible();
+  await expect(page.getByTestId('update-count')).toHaveText('0');
+  await page.getByText('Training diagnostics', { exact: true }).click();
+  await expect(page.getByTestId('decision-count')).toHaveText(/^[1-9]\d*$/, { timeout: 60000 });
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save checkpoint', exact: true })).toBeEnabled();
+  await expect(page.getByTestId('pending-count')).toHaveText('0');
+  const savedEpisodes = await page.getByTestId('episode-count').textContent();
+  const savedReplay = await page.getByTestId('replay-count').textContent();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save checkpoint', exact: true }).click();
+  const download = await downloaded;
+  expect(download.suggestedFilename()).toMatch(/^trex-v3-dep-mpo-\d+\.json$/);
+  const file = await download.path();
+  if (!file) throw new Error('Checkpoint download missing');
+  await expect(page.getByRole('button', { name: 'Load checkpoint', exact: true })).toBeEnabled();
+  await page.locator('#training-checkpoint').setInputFiles(file);
+  await expect(page.getByTestId('episode-count')).toHaveText(savedEpisodes ?? '');
+  await expect(page.getByTestId('replay-count')).toHaveText(savedReplay ?? '');
+  await expect(page.getByRole('button', { name: 'Resume training', exact: true })).toBeEnabled();
+  await page.getByText('Session settings', { exact: true }).click();
+  await page.getByRole('button', { name: 'New session', exact: true }).click();
+  await expect(page.getByText('Start over? Unsaved training progress will be lost.')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByTestId('episode-count')).toHaveText(savedEpisodes ?? '');
+  await expect(page.getByRole('button', { name: 'Start fresh', exact: true })).toHaveCount(0);
 });
