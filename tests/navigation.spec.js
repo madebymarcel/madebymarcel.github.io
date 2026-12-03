@@ -81,9 +81,12 @@ for (const colorScheme of ['light', 'dark']) {
       };
     });
     if (glass.supportsGlass) {
-      expect(glass.filter).toContain('blur(24px)');
+      const expectedTint =
+        colorScheme === 'light' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(21, 20, 27, 0.25)';
+      await expect(drawer).toHaveCSS('background-color', expectedTint);
+      expect(glass.filter).toContain('blur(12px)');
       expect(glass.filter).toContain('saturate(');
-      expect(glass.background).toContain('linear-gradient(');
+      expect(glass.background).toBe('none');
     } else {
       expect(glass.background).toBe('none');
     }
@@ -91,6 +94,72 @@ for (const colorScheme of ['light', 'dark']) {
     await page.keyboard.press('Escape');
     await expect(drawer).toBeHidden();
     expect(await main.boundingBox()).toEqual(mainBefore);
+  });
+}
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`glass visibly transmits the page backdrop in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/about/');
+    const supportsGlass = await page.evaluate(
+      () =>
+        (globalThis.CSS.supports('backdrop-filter', 'blur(1px)') ||
+          globalThis.CSS.supports('-webkit-backdrop-filter', 'blur(1px)')) &&
+        !globalThis.matchMedia('(prefers-reduced-transparency: reduce)').matches &&
+        !globalThis.matchMedia('(forced-colors: active)').matches,
+    );
+    test.skip(!supportsGlass, 'Browser uses an opaque accessibility or compatibility fallback');
+
+    // A flat, high-contrast backdrop makes actual pixel transmission measurable.
+    const content = page.locator('.site-content');
+    await content.evaluate((element) => {
+      element.style.minHeight = '100vh';
+      element.style.backgroundColor = 'rgb(255, 0, 0)';
+    });
+    await page.getByRole('button', { name: 'Menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Menu' });
+    await expect(drawer).toHaveCSS('opacity', '1');
+    const bounds = await drawer.boundingBox();
+    const clip = {
+      x: Math.floor(bounds.x + bounds.width / 2),
+      y: Math.floor(bounds.y + bounds.height * 0.75),
+      width: 1,
+      height: 1,
+    };
+
+    async function readPixel() {
+      const screenshot = await page.screenshot({ clip, scale: 'css', animations: 'disabled' });
+      return page.evaluate(async (base64) => {
+        const image = new globalThis.Image();
+        image.src = 'data:image/png;base64,' + base64;
+        await image.decode();
+        const canvas = globalThis.document.createElement('canvas');
+        canvas.width = 1;
+        canvas.height = 1;
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+      }, screenshot.toString('base64'));
+    }
+
+    // Sample the empty lower section, away from the links and borders.
+    await expect
+      .poll(async () => {
+        const [red, , blue] = await readPixel();
+        return red - blue;
+      })
+      .toBeGreaterThan(100);
+
+    await content.evaluate((element) => {
+      element.style.backgroundColor = 'rgb(0, 0, 255)';
+    });
+    await expect
+      .poll(async () => {
+        const [red, , blue] = await readPixel();
+        return blue - red;
+      })
+      .toBeGreaterThan(100);
   });
 }
 
