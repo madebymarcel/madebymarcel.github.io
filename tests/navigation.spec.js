@@ -84,7 +84,7 @@ for (const colorScheme of ['light', 'dark']) {
       const expectedTint =
         colorScheme === 'light' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(21, 20, 27, 0.25)';
       await expect(drawer).toHaveCSS('background-color', expectedTint);
-      expect(glass.filter).toContain('blur(12px)');
+      expect(glass.filter).toContain('blur(24px)');
       expect(glass.filter).toContain('saturate(');
       expect(glass.background).toBe('none');
     } else {
