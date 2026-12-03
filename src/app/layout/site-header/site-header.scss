@@ -147,9 +147,7 @@ nav a.active {
 // Keep an opaque, legible surface when backdrop filters are unavailable.
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .navigation-drawer {
-    background:
-      linear-gradient(155deg, var(--glass-sheen), transparent 40%),
-      var(--glass-tint);
+    background: linear-gradient(155deg, var(--glass-sheen), transparent 40%), var(--glass-tint);
     border-color: var(--glass-edge);
     -webkit-backdrop-filter: blur(24px) saturate(155%);
     backdrop-filter: blur(24px) saturate(155%);
