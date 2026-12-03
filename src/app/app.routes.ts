@@ -18,32 +18,6 @@ export const routes: Routes = [
       import('./features/experience/experience-page').then((m) => m.ExperiencePage),
   },
   {
-    path: 'projects',
-    title: 'Projects | Made by Marcel',
-    loadComponent: () => import('./features/projects/projects-page').then((m) => m.ProjectsPage),
-  },
-  {
-    path: 'projects/canoe-polo',
-    title: 'Canoe polo AI | Made by Marcel',
-    loadComponent: () =>
-      import('./features/canoe-polo/canoe-polo-page').then((m) => m.CanoePoloPage),
-  },
-  {
-    path: 'projects/biped',
-    title: 'Biped robot | Made by Marcel',
-    loadComponent: () => import('./features/biped/biped-page').then((m) => m.BipedPage),
-  },
-  {
-    path: 'projects/t-rex-v3',
-    title: 'T. rex V3 | Made by Marcel',
-    loadComponent: () => import('./features/t-rex-v3/t-rex-v3-page').then((m) => m.TRexV3Page),
-  },
-  {
-    path: 'lab',
-    title: 'Lab | Made by Marcel',
-    loadComponent: () => import('./features/lab/lab-page').then((m) => m.LabPage),
-  },
-  {
     path: 'contact',
     title: 'Contact | Made by Marcel',
     loadComponent: () => import('./features/contact/contact-page').then((m) => m.ContactPage),

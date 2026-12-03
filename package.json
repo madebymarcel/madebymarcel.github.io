@@ -10,16 +10,14 @@
     "start": "ng serve",
     "build": "ng build && node scripts/prepare-pages-404.mjs",
     "serve": "http-server dist/portfolio/browser -a 127.0.0.1 -p 4173 -c-1",
-    "lint": "eslint . && node scripts/check-design-tokens.mjs && node scripts/generate-design-scales.mjs --check",
-    "design:generate": "node scripts/generate-design-scales.mjs",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit --project tsconfig.app.json",
     "format": "prettier --write .",
-    "format:check": "prettier --check . || (prettier src/app/features/lab/layout-preview.html && exit 1)",
-    "test:unit": "node --test scripts/test-impact.test.mjs && ng test --watch=false",
-    "test:e2e": "playwright test",
+    "format:check": "prettier --check .",
+    "test:unit": "ng test --watch=false",
+    "test:e2e": "playwright test --project=desktop-chromium --project=mobile-webkit",
     "lighthouse": "lhci autorun",
-    "experiment:canoe-polo": "node --experimental-transform-types scripts/canoe-polo-experiment.mjs",
-    "experiment:biped": "node --experimental-transform-types scripts/biped-experiment.mjs"
+    "test:e2e:full": "playwright test"
   },
   "dependencies": {
     "@angular/common": "22.3.0",
@@ -29,8 +27,6 @@
     "@angular/platform-server": "22.3.0",
     "@angular/router": "22.3.0",
     "@angular/ssr": "22.3.0",
-    "cannon-es": "^0.20.0",
-    "planck": "1.5.1",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },

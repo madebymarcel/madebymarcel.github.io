@@ -30,17 +30,12 @@ jobs:
       options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           package-manager-cache: false
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Determine test impact
-        id: impact
-        run: node scripts/test-impact.mjs
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check
@@ -53,7 +48,7 @@ jobs:
       - run: npm run test:unit
       - run: npm run build
       - name: Use Playwright Chromium for Lighthouse
-        if: steps.impact.outputs.lighthouse == 'true'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           chrome="$(node -p "require('@playwright/test').chromium.executablePath()")"
@@ -62,27 +57,20 @@ jobs:
             exit 1
           fi
           echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
-      - name: Run affected browser tests
-        shell: bash
+      - name: Run browser smoke tests
+        if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         env:
-          TEST_MODE: ${{ steps.impact.outputs.mode }}
-          TEST_FILES: ${{ steps.impact.outputs.files }}
           PLAYWRIGHT_PREBUILT: '1'
-        run: |
-          if [[ "$TEST_MODE" == "affected" || "$TEST_MODE" == "smoke" ]]; then
-            read -r -a files <<< "$TEST_FILES"
-            if (( ${#files[@]} == 0 )); then
-              echo "::error::Impact selector returned no browser tests."
-              exit 1
-            fi
-            npm run test:e2e -- "${files[@]}"
-          else
-            npm run test:e2e
-          fi
+        run: npm run test:e2e
+      - name: Run full browser regression
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          PLAYWRIGHT_PREBUILT: '1'
+        run: npm run test:e2e:full
       - run: npm run lighthouse
-        if: steps.impact.outputs.lighthouse == 'true'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       - run: npx lhci autorun --config=./lighthouserc.mobile.cjs
-        if: steps.impact.outputs.lighthouse == 'true'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       - name: Name validated Pages artifact
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         id: pages-name

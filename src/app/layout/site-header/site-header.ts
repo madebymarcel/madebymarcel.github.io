@@ -35,8 +35,6 @@ export class SiteHeader {
     { label: 'Home', path: '/' },
     { label: 'About', path: '/about' },
     { label: 'Experience', path: '/experience' },
-    { label: 'Projects', path: '/projects' },
-    { label: 'Lab', path: '/lab' },
     { label: 'Contact', path: '/contact' },
   ] as const;
 
