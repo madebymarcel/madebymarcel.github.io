@@ -1,6 +1,15 @@
 :host {
-  --drawer-motion: 0.6s cubic-bezier(0.76, 0, 0.24, 1);
+  --drawer-motion: 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
+  --glass-tint: color-mix(in srgb, var(--surface) 74%, transparent);
+  --glass-sheen: rgb(255 255 255 / 45%);
+  --glass-edge: rgb(255 255 255 / 90%);
   display: block;
+}
+
+:host-context([data-theme='dark']) {
+  --glass-tint: color-mix(in srgb, var(--surface) 78%, transparent);
+  --glass-sheen: rgb(255 255 255 / 10%);
+  --glass-edge: rgb(255 255 255 / 25%);
 }
 
 .site-header {
@@ -112,31 +121,62 @@ nav a.active {
 
 .navigation-drawer {
   position: fixed;
-  inset: var(--header-bottom, 0px) 0 0 auto;
+  inset: calc(var(--header-bottom, 0px) + 5px) 5px 5px auto;
   z-index: 1;
   margin: 0;
   width: min(22rem, 85vw);
-  max-width: 100%;
+  max-width: calc(100% - 10px);
   height: auto;
-  max-height: calc(100dvh - var(--header-bottom, 0px));
+  max-height: calc(100dvh - var(--header-bottom, 0px) - 10px);
   padding: 0;
-  border: 0;
-  border-left: 1px solid var(--border);
-  background: var(--background);
+  border: 1px solid var(--border-strong);
+  border-radius: 1.5rem;
+  background: var(--surface);
   color: var(--text);
   overflow: auto;
   overscroll-behavior: contain;
-  box-shadow: -8px 0 32px rgb(0 0 0 / 15%);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
   opacity: 0;
-  transform: translateX(100%);
+  transform: translateX(calc(100% + 5px)) scale(0.98);
+  transform-origin: right center;
   transition:
     transform var(--drawer-motion),
     opacity var(--drawer-motion);
 }
 
+// Keep an opaque, legible surface when backdrop filters are unavailable.
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .navigation-drawer {
+    background: linear-gradient(155deg, var(--glass-sheen), transparent 40%), var(--glass-tint);
+    border-color: var(--glass-edge);
+    -webkit-backdrop-filter: blur(24px) saturate(155%);
+    backdrop-filter: blur(24px) saturate(155%);
+  }
+}
+
 .navigation-drawer.is-open {
   opacity: 1;
-  transform: translateX(0);
+  transform: translateX(0) scale(1);
+}
+
+.navigation-drawer nav a {
+  color: var(--text);
+  border-radius: 0.5rem;
+}
+
+.navigation-drawer nav a:hover,
+.navigation-drawer nav a.active {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .navigation-drawer {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
 }
 
 @media (min-width: 901px) {

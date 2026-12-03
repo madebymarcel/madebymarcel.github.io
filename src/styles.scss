@@ -120,14 +120,7 @@ a {
 }
 
 .site-content {
-  transform: translateX(0);
-  transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1);
-}
-
-@media (max-width: 900px) {
-  :root:has(.navigation-drawer.is-open) .site-content {
-    transform: translateX(calc(-1 * min(22rem, 85vw)));
-  }
+  isolation: isolate;
 }
 
 .site-main {
@@ -186,10 +179,6 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-content {
-    transition: none;
-  }
-
   *,
   *::before,
   *::after {

@@ -37,6 +37,63 @@ test('mobile menu opens and Escape restores focus', async ({ page, isMobile }) =
   await expect(page.locator('.site-content')).not.toHaveAttribute('inert');
 });
 
+for (const colorScheme of ['light', 'dark']) {
+  test(`glass drawer overlays stationary content in ${colorScheme} mode`, async ({ page }) => {
+    // Desktop Chromium also exercises the classic scrollbar gutter at this width.
+    await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const header = page.locator('header');
+    const main = page.locator('main');
+    const footer = page.locator('footer');
+    const headerBefore = await header.boundingBox();
+    const mainBefore = await main.boundingBox();
+    const footerBefore = await footer.boundingBox();
+
+    await page.getByRole('button', { name: 'Menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Menu' });
+    await expect(drawer).toHaveCSS('opacity', '1');
+    await expect(drawer).toHaveCSS('border-radius', '24px');
+    const bounds = await drawer.boundingBox();
+    const inset = Number.parseFloat(
+      await drawer.evaluate((element) => globalThis.getComputedStyle(element).right),
+    );
+    expect(inset).toBeGreaterThan(0);
+    expect(bounds.y).toBeCloseTo(headerBefore.y + headerBefore.height + inset, 0);
+    expect(bounds.y + bounds.height).toBeCloseTo(844 - inset, 0);
+    // Fixed positioning respects the available layout width, not the scrollbar gutter.
+    expect(bounds.x + bounds.width).toBeCloseTo(headerBefore.x + headerBefore.width - inset, 0);
+    expect(await header.boundingBox()).toEqual(headerBefore);
+    expect(await main.boundingBox()).toEqual(mainBefore);
+    expect(await footer.boundingBox()).toEqual(footerBefore);
+
+    const glass = await drawer.evaluate((element) => {
+      const style = globalThis.getComputedStyle(element);
+      const supportsGlass =
+        globalThis.CSS.supports('backdrop-filter', 'blur(1px)') ||
+        globalThis.CSS.supports('-webkit-backdrop-filter', 'blur(1px)');
+      return {
+        supportsGlass,
+        filter:
+          style.getPropertyValue('backdrop-filter') ||
+          style.getPropertyValue('-webkit-backdrop-filter'),
+        background: style.backgroundImage,
+      };
+    });
+    if (glass.supportsGlass) {
+      expect(glass.filter).toContain('blur(24px)');
+      expect(glass.filter).toContain('saturate(');
+      expect(glass.background).toContain('linear-gradient(');
+    } else {
+      expect(glass.background).toBe('none');
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    expect(await main.boundingBox()).toEqual(mainBefore);
+  });
+}
+
 test('desktop navigation is visible without a menu toggle', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Desktop browser only');
   await page.goto('/');
