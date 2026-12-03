@@ -99,15 +99,9 @@ a {
   color: var(--accent);
 }
 
+// Keep all page layers behind the floating navigation, without moving the page.
 .site-content {
-  transform: translateX(0);
-  transition: transform var(--drawer-motion);
-}
-
-@media (max-width: 900px) {
-  :root:has(.navigation-drawer.is-open) .site-content {
-    transform: translateX(calc(-1 * var(--drawer-offset)));
-  }
+  isolation: isolate;
 }
 
 .site-main {
@@ -170,10 +164,6 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-content {
-    transition: none;
-  }
-
   *,
   *::before,
   *::after {

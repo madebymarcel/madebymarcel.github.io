@@ -2,9 +2,12 @@
 
 - Reserve a stable root scrollbar gutter to avoid navigation shifts between routes.
 - Mobile navigation opens a nonmodal native dialog below the header. The drawer
-  slides and fades in both directions over 0.6s with quartic easing, pushing the
-  content and footer left without dimming them. Background content is inert and
-  scrolling is locked while the header remains usable.
+  slides and fades in both directions over 0.45s with a soft decelerating
+  easing curve. The floating, rounded drawer overlays the stationary page and
+  uses a tinted backdrop blur with a subtle highlight in light and dark mode.
+  Browsers without backdrop filters, reduced-transparency preferences and forced
+  colors use an opaque surface. Background content remains inert and scrolling
+  is locked while the header remains usable.
 - One header button controls the dialog and exposes its expanded state. Its icon
   and label animate between Menu and Close. Focus stays on the button when opening;
   Tab moves into the drawer. Escape, the toggle and clicks on the exposed page

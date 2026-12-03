@@ -39,6 +39,10 @@
   --warning: var(--color-amber-deep);
   --focus-color: var(--accent);
   --overlay: rgb(0 0 0 / 38%);
+  --drawer-glass-surface: color-mix(in srgb, var(--surface) 74%, transparent);
+  --drawer-glass-sheen: rgb(255 255 255 / 45%);
+  --drawer-glass-edge: rgb(255 255 255 / 90%);
+  --drawer-glass-selection: color-mix(in srgb, var(--accent) 12%, transparent);
 
   // Generated scales are imported by the global stylesheet.
   --space-page: var(--space-fluid-page);
@@ -68,8 +72,12 @@
   --ratio-hero: 2 / 1;
   --drawer-width: 22rem;
   --drawer-offset: min(var(--drawer-width), 85vw);
-  --drawer-duration: 0.6s;
-  --drawer-easing: cubic-bezier(0.76, 0, 0.24, 1);
+  --drawer-inset: var(--space-2);
+  --drawer-radius: 1.5rem;
+  --drawer-blur: 24px;
+  --drawer-saturation: 155%;
+  --drawer-duration: 0.45s;
+  --drawer-easing: cubic-bezier(0.2, 0.75, 0.25, 1);
   --drawer-motion: var(--drawer-duration) var(--drawer-easing);
   --ratio-golden: 1.618fr;
   --target-size: 2.75rem;
@@ -80,7 +88,7 @@
   --border-width: 1px;
   --focus-width: 3px;
   --focus-offset: 4px;
-  --shadow-drawer: -8px 0 32px rgb(0 0 0 / 15%);
+  --shadow-drawer: 0 12px 40px rgb(0 0 0 / 22%);
   --duration-fast: 120ms;
   --duration-standard: 180ms;
   --duration-reduced: 0.01ms;
@@ -120,4 +128,7 @@
   --success: var(--color-teal-soft);
   --danger: var(--color-red-soft);
   --warning: var(--color-amber-soft);
+  --drawer-glass-surface: color-mix(in srgb, var(--surface) 78%, transparent);
+  --drawer-glass-sheen: rgb(255 255 255 / 10%);
+  --drawer-glass-edge: rgb(255 255 255 / 25%);
 }

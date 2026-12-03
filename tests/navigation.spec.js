@@ -100,7 +100,7 @@ test('desktop navigation does not move when page overflow changes', async ({ pag
   expect(Math.abs(before.x - after.x)).toBeLessThanOrEqual(1);
 });
 
-test('mobile drawer pushes content and footer, keeps the header still and fades out', async ({
+test('mobile glass drawer overlays the page, keeps the header still and fades out', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -119,14 +119,15 @@ test('mobile drawer pushes content and footer, keeps the header still and fades 
   await expect(drawer).toHaveCSS('position', 'fixed');
   await expect(drawer).toHaveCSS('opacity', '1');
   const drawerBounds = await drawer.boundingBox();
-  const width = drawerBounds.width;
-  expect(drawerBounds.y).toBeCloseTo(headerBefore.y + headerBefore.height, 0);
-  expect(drawerBounds.y + drawerBounds.height).toBeCloseTo(844, 0);
-  await expect.poll(async () => (await main.boundingBox()).x).toBeCloseTo(before.x - width, 0);
-  const after = await main.boundingBox();
-  expect(after.x).toBeCloseTo(before.x - width, 0);
-  expect(after.width).toBeCloseTo(before.width, 0);
-  expect((await footer.boundingBox()).x).toBeCloseTo(footerBefore.x - width, 0);
+  const inset = Number.parseFloat(
+    await drawer.evaluate((element) => globalThis.getComputedStyle(element).right),
+  );
+  expect(inset).toBeGreaterThan(0);
+  expect(drawerBounds.y).toBeCloseTo(headerBefore.y + headerBefore.height + inset, 0);
+  expect(drawerBounds.y + drawerBounds.height).toBeCloseTo(844 - inset, 0);
+  expect(drawerBounds.x + drawerBounds.width).toBeCloseTo(390 - inset, 0);
+  expect(await main.boundingBox()).toEqual(before);
+  expect(await footer.boundingBox()).toEqual(footerBefore);
   expect(await header.boundingBox()).toEqual(headerBefore);
   expect(await drawer.evaluate((element) => element.matches(':modal'))).toBe(false);
   await expect(page.locator('.site-content')).toHaveAttribute('inert', '');
@@ -161,7 +162,6 @@ test('mobile drawer pushes content and footer, keeps the header still and fades 
   expect(closing.opacity).toBeGreaterThan(0);
   expect(closing.opacity).toBeLessThan(1);
   await expect(page.locator('.navigation-drawer')).toBeHidden();
-  await expect(page.locator('.site-content')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   expect(await main.boundingBox()).toEqual(before);
   expect(await footer.boundingBox()).toEqual(footerBefore);
   await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
@@ -201,8 +201,11 @@ test('the sidebar follows the header bottom after a mobile resize', async ({ pag
   await expect(drawer).toHaveCSS('opacity', '1');
   const headerBounds = await page.locator('header').boundingBox();
   const drawerBounds = await drawer.boundingBox();
-  expect(drawerBounds.y).toBeCloseTo(headerBounds.y + headerBounds.height, 0);
-  expect(drawerBounds.y + drawerBounds.height).toBeCloseTo(640, 0);
+  const inset = Number.parseFloat(
+    await drawer.evaluate((element) => globalThis.getComputedStyle(element).right),
+  );
+  expect(drawerBounds.y).toBeCloseTo(headerBounds.y + headerBounds.height + inset, 0);
+  expect(drawerBounds.y + drawerBounds.height).toBeCloseTo(640 - inset, 0);
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(drawer).toBeHidden();
 });
@@ -216,16 +219,48 @@ test('mobile drawer respects reduced motion when opening and closing', async ({ 
   await page.getByRole('button', { name: 'Menu' }).click();
   const drawer = page.getByRole('dialog', { name: 'Menu' });
   await expect(drawer).toHaveCSS('opacity', '1');
-  const content = page.locator('.site-content');
-  await expect(content).toHaveCSS('transition-property', 'none');
-  const width = (await drawer.boundingBox()).width;
-  expect((await main.boundingBox()).x).toBeCloseTo(before.x - width, 0);
+  await expect(drawer).toHaveCSS('transition-property', 'none');
+  expect(await main.boundingBox()).toEqual(before);
   await page.keyboard.press('Escape');
   await expect(page.locator('.navigation-drawer')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
-  await expect(content).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   expect(await main.boundingBox()).toEqual(before);
 });
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`mobile drawer uses a glass backdrop in ${colorScheme} mode when supported`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/about/');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Menu' });
+    await expect(drawer).toHaveCSS('opacity', '1');
+    await expect(drawer).toHaveCSS('border-radius', '24px');
+
+    const glass = await drawer.evaluate((element) => {
+      const style = globalThis.getComputedStyle(element);
+      const supportsGlass =
+        globalThis.CSS.supports('backdrop-filter', 'blur(1px)') ||
+        globalThis.CSS.supports('-webkit-backdrop-filter', 'blur(1px)');
+      return {
+        supportsGlass,
+        filter:
+          style.getPropertyValue('backdrop-filter') ||
+          style.getPropertyValue('-webkit-backdrop-filter'),
+        background: style.backgroundImage,
+      };
+    });
+    if (glass.supportsGlass) {
+      expect(glass.filter).toContain('blur(24px)');
+      expect(glass.filter).toContain('saturate(');
+      expect(glass.background).toContain('linear-gradient(');
+    } else {
+      expect(glass.background).toBe('none');
+    }
+  });
+}
 
 test('resizing to desktop dismisses the mobile drawer', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

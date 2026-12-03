@@ -72,31 +72,65 @@ nav a.active {
 
 .navigation-drawer {
   position: fixed;
-  inset: var(--header-bottom, 0px) 0 0 auto;
+  inset: calc(var(--header-bottom, 0px) + var(--drawer-inset)) var(--drawer-inset)
+    var(--drawer-inset) auto;
   z-index: 1;
   margin: 0;
   width: var(--drawer-offset);
-  max-width: 100%;
+  max-width: calc(100% - var(--drawer-inset) - var(--drawer-inset));
   height: auto;
-  max-height: calc(100dvh - var(--header-bottom, 0px));
+  max-height: calc(100dvh - var(--header-bottom, 0px) - var(--drawer-inset) - var(--drawer-inset));
   padding: 0;
-  border: 0;
-  border-left: var(--border-width) solid var(--border);
-  background: var(--background);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--drawer-radius);
+  background: var(--surface);
   color: var(--text);
   overflow: auto;
   overscroll-behavior: contain;
   box-shadow: var(--shadow-drawer);
   opacity: 0;
-  transform: translateX(100%);
+  transform: translateX(calc(100% + var(--drawer-inset))) scale(0.98);
+  transform-origin: right center;
   transition:
     transform var(--drawer-motion),
     opacity var(--drawer-motion);
 }
 
+// Keep an opaque, legible surface when backdrop filters are unavailable.
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .navigation-drawer {
+    background:
+      linear-gradient(155deg, var(--drawer-glass-sheen), transparent 40%),
+      var(--drawer-glass-surface);
+    border-color: var(--drawer-glass-edge);
+    -webkit-backdrop-filter: blur(var(--drawer-blur)) saturate(var(--drawer-saturation));
+    backdrop-filter: blur(var(--drawer-blur)) saturate(var(--drawer-saturation));
+  }
+}
+
 .navigation-drawer.is-open {
   opacity: 1;
-  transform: translateX(0);
+  transform: translateX(0) scale(1);
+}
+
+.navigation-drawer nav a {
+  color: var(--text);
+  border-radius: var(--radius-medium);
+}
+
+.navigation-drawer nav a:hover,
+.navigation-drawer nav a.active {
+  background: var(--drawer-glass-selection);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .navigation-drawer {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
 }
 
 @media (min-width: 901px) {
