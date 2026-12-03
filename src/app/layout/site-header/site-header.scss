@@ -1,14 +1,12 @@
 :host {
   --drawer-motion: 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
-  --glass-tint: color-mix(in srgb, var(--surface) 74%, transparent);
-  --glass-sheen: rgb(255 255 255 / 45%);
+  --glass-tint: rgb(255 255 255 / 20%);
   --glass-edge: rgb(255 255 255 / 90%);
   display: block;
 }
 
 :host-context([data-theme='dark']) {
-  --glass-tint: color-mix(in srgb, var(--surface) 78%, transparent);
-  --glass-sheen: rgb(255 255 255 / 10%);
+  --glass-tint: rgb(21 20 27 / 25%);
   --glass-edge: rgb(255 255 255 / 25%);
 }
 
@@ -147,10 +145,10 @@ nav a.active {
 // Keep an opaque, legible surface when backdrop filters are unavailable.
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .navigation-drawer {
-    background: linear-gradient(155deg, var(--glass-sheen), transparent 40%), var(--glass-tint);
+    background: var(--glass-tint);
     border-color: var(--glass-edge);
-    -webkit-backdrop-filter: blur(24px) saturate(155%);
-    backdrop-filter: blur(24px) saturate(155%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    backdrop-filter: blur(24px) saturate(140%);
   }
 }
 
@@ -166,7 +164,27 @@ nav a.active {
 
 .navigation-drawer nav a:hover,
 .navigation-drawer nav a.active {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+// Support text contrast locally without covering the entire glass surface.
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .navigation-drawer nav a,
+  .navigation-drawer .theme-toggle {
+    align-self: flex-start;
+    min-inline-size: 2.75rem;
+    padding-inline: 0.75rem;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+  }
+
+  .navigation-drawer nav a:hover,
+  .navigation-drawer nav a.active {
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  }
+
+  .navigation-drawer .theme-toggle[aria-pressed='true'] {
+    background: var(--accent);
+  }
 }
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
@@ -176,6 +194,11 @@ nav a.active {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
+  }
+
+  .navigation-drawer nav a,
+  .navigation-drawer .theme-toggle:not([aria-pressed='true']) {
+    background: var(--surface);
   }
 }
 
