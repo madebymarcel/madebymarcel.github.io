@@ -4,11 +4,6 @@ const routes = [
   ['/', 'Made by Marcel'],
   ['/about/', 'About'],
   ['/experience/', 'Experience'],
-  ['/projects/', 'Projects'],
-  ['/projects/canoe-polo/', 'Canoe polo AI'],
-  ['/projects/biped/', 'Biped robot'],
-  ['/projects/t-rex-v3/', 'T. rex V3'],
-  ['/lab/', 'Lab'],
   ['/contact/', 'Contact'],
   ['/404/', 'Page not found'],
 ];
@@ -24,6 +19,12 @@ test('all prerendered routes load directly without browser errors', async ({ pag
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
       await expect(page.getByRole('main')).toBeVisible();
       await expect(page).toHaveTitle(/Made by Marcel/);
+      const overflow = await page.evaluate(
+        () =>
+          globalThis.document.documentElement.scrollWidth -
+          globalThis.document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(1);
       expect(errors).toEqual([]);
     });
   }

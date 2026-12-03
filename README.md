@@ -1,8 +1,8 @@
 # Made by Marcel
 
-Personal frontend portfolio and **Angular engineering playground**. The published website is built with Angular 22, using strict TypeScript, feature-first organization and static prerendering for GitHub Pages.
+Personal frontend developer portfolio, built with Angular and statically prerendered for GitHub Pages.
 
-## Getting started
+## Development
 
 Requires Node.js 24.15+ and npm.
 
@@ -11,41 +11,20 @@ npm ci
 npm start
 ```
 
-## Quality gates
+The public site consists of Home, About, Experience and Contact. Styling lives in ordinary global and component CSS/SCSS.
 
-| Script                 | Purpose                                         |
-| ---------------------- | ----------------------------------------------- |
-| `npm run build`        | Production build and static prerendering        |
-| `npm run lint`         | TypeScript/Angular/template rules               |
-| `npm run typecheck`    | Strict TypeScript checking                      |
-| `npm run format:check` | Check formatting                                |
-| `npm run test:unit`    | Angular TestBed + Vitest                        |
-| `npm run test:e2e`     | Playwright desktop/mobile and axe accessibility |
-| `npm run lighthouse`   | Lighthouse performance and quality budgets      |
+## Checks
 
-For browser tests, install all browsers used by the Playwright matrix: `npx playwright install chromium firefox webkit`. Then run `npm run test:e2e`.
-
-Read [engineering principles](docs/engineering-principles.md) and [architecture decisions](docs/decisions/0001-angular-static-site.md).
-
-## Architecture
-
-```text
-src/app/
-  core/theme/         Application-level theme state
-  layout/             Site shell (header and footer)
-  features/           Pages grouped by user-facing feature
-  app.routes.ts       Lazy routes
-  app.routes.server.ts Prerendering policy
+```sh
+npm run lint
+npm run typecheck
+npm run format:check
+npm run test:unit
+npm run build
+npx playwright install chromium webkit
+npm run test:e2e
 ```
 
-No empty shared folders, store abstractions or state libraries are added until there is a use case. Feature tests live beside their implementation.
+Pull requests and main builds run a small desktop Chromium and mobile WebKit smoke suite. The scheduled or manually triggered workflow also runs the full cross-browser suite and Lighthouse. GitHub Pages deploys after validation on main.
 
-## The earlier parallax demo
-
-The previous standalone SVG parallax homepage is preserved in `prototypes/parallax/index.html` as source material, not the deployed entry point. It can be converted into an Angular feature when the lab is ready.
-
-## CI/CD
-
-PRs into `main` must pass `Validate website`. Production builds deploy to GitHub Pages only after a successful `main` build. CodeQL and Dependabot remain enabled.
-
-Angular prerenders to `dist/portfolio/browser`; GitHub Pages publishes that directory. The Pages deployment workflow publishes the statically prerendered Angular application after successful validation on `main`.
+Earlier experiments are preserved in the [archive branch](https://github.com/madebymarcel/madebymarcel.github.io/tree/archive/portfolio-experiments-2026-12-03).

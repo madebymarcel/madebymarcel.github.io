@@ -1,61 +1,71 @@
 :host {
+  --drawer-motion: 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
+  --glass-tint: color-mix(in srgb, var(--surface) 74%, transparent);
+  --glass-sheen: rgb(255 255 255 / 45%);
+  --glass-edge: rgb(255 255 255 / 90%);
   display: block;
+}
+
+:host-context([data-theme='dark']) {
+  --glass-tint: color-mix(in srgb, var(--surface) 78%, transparent);
+  --glass-sheen: rgb(255 255 255 / 10%);
+  --glass-edge: rgb(255 255 255 / 25%);
 }
 
 .site-header {
   position: relative;
   z-index: 2;
   background: var(--background);
-  border-bottom: var(--border-width) solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-5);
-  max-width: var(--layout-max);
+  gap: 1.3125rem;
+  max-width: 70rem;
   margin: 0 auto;
-  padding: var(--space-4) var(--space-page);
+  padding: 0.8125rem clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem);
 }
 
 .wordmark {
   color: var(--text);
-  font-weight: var(--weight-bold);
-  font-size: var(--type-body);
+  font-weight: 800;
+  font-size: 1rem;
   text-decoration: none;
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: -0.035em;
   white-space: nowrap;
 }
 
 .wordmark span {
-  font-weight: var(--weight-regular);
+  font-weight: 400;
 }
 
 .wordmark .wordmark-dot {
   color: var(--accent);
-  font-weight: var(--weight-bold);
+  font-weight: 800;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: 1.3125rem;
 }
 
 nav {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0.1875rem;
 }
 
 nav a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--target-size);
-  padding: 0 var(--space-3);
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
   color: var(--muted);
-  font-size: var(--type-small);
+  font-size: 0.875rem;
   text-decoration: none;
 }
 
@@ -63,7 +73,46 @@ nav a:hover,
 nav a.active {
   color: var(--text);
   text-decoration: underline;
-  text-underline-offset: var(--space-2);
+  text-underline-offset: 0.3125rem;
+}
+
+.menu-toggle,
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.8125rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: center;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  :is(.menu-toggle, .theme-toggle):hover {
+    background: var(--surface);
+    border-color: var(--accent);
+  }
+}
+
+:is(.menu-toggle, .theme-toggle):active,
+.theme-toggle[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (forced-colors: active) {
+  .theme-toggle[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+  }
 }
 
 .menu-toggle {
@@ -72,24 +121,23 @@ nav a.active {
 
 .navigation-drawer {
   position: fixed;
-  inset: calc(var(--header-bottom, 0px) + var(--drawer-inset)) var(--drawer-inset)
-    var(--drawer-inset) auto;
+  inset: calc(var(--header-bottom, 0px) + 5px) 5px 5px auto;
   z-index: 1;
   margin: 0;
-  width: var(--drawer-offset);
-  max-width: calc(100% - var(--drawer-inset) - var(--drawer-inset));
+  width: min(22rem, 85vw);
+  max-width: calc(100% - 10px);
   height: auto;
-  max-height: calc(100dvh - var(--header-bottom, 0px) - var(--drawer-inset) - var(--drawer-inset));
+  max-height: calc(100dvh - var(--header-bottom, 0px) - 10px);
   padding: 0;
-  border: var(--border-width) solid var(--border-strong);
-  border-radius: var(--drawer-radius);
+  border: 1px solid var(--border-strong);
+  border-radius: 1.5rem;
   background: var(--surface);
   color: var(--text);
   overflow: auto;
   overscroll-behavior: contain;
-  box-shadow: var(--shadow-drawer);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
   opacity: 0;
-  transform: translateX(calc(100% + var(--drawer-inset))) scale(0.98);
+  transform: translateX(calc(100% + 5px)) scale(0.98);
   transform-origin: right center;
   transition:
     transform var(--drawer-motion),
@@ -100,11 +148,11 @@ nav a.active {
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .navigation-drawer {
     background:
-      linear-gradient(155deg, var(--drawer-glass-sheen), transparent 40%),
-      var(--drawer-glass-surface);
-    border-color: var(--drawer-glass-edge);
-    -webkit-backdrop-filter: blur(var(--drawer-blur)) saturate(var(--drawer-saturation));
-    backdrop-filter: blur(var(--drawer-blur)) saturate(var(--drawer-saturation));
+      linear-gradient(155deg, var(--glass-sheen), transparent 40%),
+      var(--glass-tint);
+    border-color: var(--glass-edge);
+    -webkit-backdrop-filter: blur(24px) saturate(155%);
+    backdrop-filter: blur(24px) saturate(155%);
   }
 }
 
@@ -115,12 +163,12 @@ nav a.active {
 
 .navigation-drawer nav a {
   color: var(--text);
-  border-radius: var(--radius-medium);
+  border-radius: 0.5rem;
 }
 
 .navigation-drawer nav a:hover,
 .navigation-drawer nav a.active {
-  background: var(--drawer-glass-selection);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
@@ -139,16 +187,10 @@ nav a.active {
   }
 }
 
-// Switch the foreground and background palette together to maintain contrast.
-.menu-toggle,
-.theme-toggle {
-  transition: none;
-}
-
 .menu-toggle {
   min-width: 7rem;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 0.3125rem;
 }
 
 .menu-icon {
@@ -218,10 +260,16 @@ nav a.active {
 .drawer-content {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-page);
-  padding-right: max(var(--space-page), env(safe-area-inset-right));
-  padding-bottom: max(var(--space-page), env(safe-area-inset-bottom));
+  gap: 1.3125rem;
+  padding: clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem);
+  padding-right: max(
+    clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem),
+    env(safe-area-inset-right)
+  );
+  padding-bottom: max(
+    clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem),
+    env(safe-area-inset-bottom)
+  );
 }
 
 @media (max-width: 900px) {
@@ -240,8 +288,8 @@ nav a.active {
   }
 
   nav a {
-    min-height: var(--target-size);
-    padding: var(--space-4) var(--space-3);
+    min-height: 2.75rem;
+    padding: 0.8125rem 0.5rem;
   }
 
   .theme-toggle {

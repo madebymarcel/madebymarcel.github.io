@@ -1,12 +1,5 @@
 # Contributing
 
-Make changes through short, focused pull requests rather than direct pushes to `main`.
+Make changes on a branch and open a pull request. Keep changes focused, use ordinary Angular components and CSS, and test the behavior that changes. Maintain keyboard accessibility, responsive layouts and reduced-motion support.
 
-1. Create a feature branch.
-2. Follow [engineering principles](docs/engineering-principles.md) and Angular's official style guide.
-3. Put page-specific components and unit tests inside the relevant feature folder.
-4. Run `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test:unit`, `npm run build`, and `npm run test:e2e`.
-5. Update the docs when a decision changes the architecture.
-6. Let `Validate website` and CodeQL complete before merging.
-
-Don't add frameworks, design patterns or abstractions just to demonstrate that they exist. Make the code explain itself first.
+Run the checks in the README and wait for CI before merging. There is no prescribed visual design system; choose styles and layouts that fit the page.
