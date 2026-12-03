@@ -220,8 +220,14 @@ nav a.active {
   flex-direction: column;
   gap: 1.3125rem;
   padding: clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem);
-  padding-right: max(clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem), env(safe-area-inset-right));
-  padding-bottom: max(clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem), env(safe-area-inset-bottom));
+  padding-right: max(
+    clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem),
+    env(safe-area-inset-right)
+  );
+  padding-bottom: max(
+    clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem),
+    env(safe-area-inset-bottom)
+  );
 }
 
 @media (max-width: 900px) {

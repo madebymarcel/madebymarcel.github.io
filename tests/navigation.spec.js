@@ -26,7 +26,10 @@ test('mobile menu opens and Escape restores focus', async ({ page, isMobile }) =
   await menu.click();
   const drawer = page.getByRole('dialog', { name: 'Menu' });
   await expect(drawer).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Close' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Close' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
   await expect(page.locator('.site-content')).toHaveAttribute('inert', '');
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
