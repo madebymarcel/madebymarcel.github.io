@@ -1,4 +1,5 @@
 :host {
+  --drawer-motion: 0.6s cubic-bezier(0.76, 0, 0.24, 1);
   display: block;
 }
 
@@ -6,56 +7,56 @@
   position: relative;
   z-index: 2;
   background: var(--background);
-  border-bottom: var(--border-width) solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-5);
-  max-width: var(--layout-max);
+  gap: 1.3125rem;
+  max-width: 70rem;
   margin: 0 auto;
-  padding: var(--space-4) var(--space-page);
+  padding: 0.8125rem clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem);
 }
 
 .wordmark {
   color: var(--text);
-  font-weight: var(--weight-bold);
-  font-size: var(--type-body);
+  font-weight: 800;
+  font-size: 1rem;
   text-decoration: none;
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: -0.035em;
   white-space: nowrap;
 }
 
 .wordmark span {
-  font-weight: var(--weight-regular);
+  font-weight: 400;
 }
 
 .wordmark .wordmark-dot {
   color: var(--accent);
-  font-weight: var(--weight-bold);
+  font-weight: 800;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: 1.3125rem;
 }
 
 nav {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0.1875rem;
 }
 
 nav a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--target-size);
-  padding: 0 var(--space-3);
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
   color: var(--muted);
-  font-size: var(--type-small);
+  font-size: 0.875rem;
   text-decoration: none;
 }
 
@@ -63,7 +64,46 @@ nav a:hover,
 nav a.active {
   color: var(--text);
   text-decoration: underline;
-  text-underline-offset: var(--space-2);
+  text-underline-offset: 0.3125rem;
+}
+
+.menu-toggle,
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.8125rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: center;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  :is(.menu-toggle, .theme-toggle):hover {
+    background: var(--surface);
+    border-color: var(--accent);
+  }
+}
+
+:is(.menu-toggle, .theme-toggle):active,
+.theme-toggle[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (forced-colors: active) {
+  .theme-toggle[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+  }
 }
 
 .menu-toggle {
@@ -75,18 +115,18 @@ nav a.active {
   inset: var(--header-bottom, 0px) 0 0 auto;
   z-index: 1;
   margin: 0;
-  width: var(--drawer-offset);
+  width: min(22rem, 85vw);
   max-width: 100%;
   height: auto;
   max-height: calc(100dvh - var(--header-bottom, 0px));
   padding: 0;
   border: 0;
-  border-left: var(--border-width) solid var(--border);
+  border-left: 1px solid var(--border);
   background: var(--background);
   color: var(--text);
   overflow: auto;
   overscroll-behavior: contain;
-  box-shadow: var(--shadow-drawer);
+  box-shadow: -8px 0 32px rgb(0 0 0 / 15%);
   opacity: 0;
   transform: translateX(100%);
   transition:
@@ -105,16 +145,10 @@ nav a.active {
   }
 }
 
-// Switch the foreground and background palette together to maintain contrast.
-.menu-toggle,
-.theme-toggle {
-  transition: none;
-}
-
 .menu-toggle {
   min-width: 7rem;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 0.3125rem;
 }
 
 .menu-icon {
@@ -184,10 +218,10 @@ nav a.active {
 .drawer-content {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-page);
-  padding-right: max(var(--space-page), env(safe-area-inset-right));
-  padding-bottom: max(var(--space-page), env(safe-area-inset-bottom));
+  gap: 1.3125rem;
+  padding: clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem);
+  padding-right: max(clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem), env(safe-area-inset-right));
+  padding-bottom: max(clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem), env(safe-area-inset-bottom));
 }
 
 @media (max-width: 900px) {
@@ -206,8 +240,8 @@ nav a.active {
   }
 
   nav a {
-    min-height: var(--target-size);
-    padding: var(--space-4) var(--space-3);
+    min-height: 2.75rem;
+    padding: 0.8125rem 0.5rem;
   }
 
   .theme-toggle {

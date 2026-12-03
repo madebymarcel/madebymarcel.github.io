@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-for (const route of ['/', '/projects/', '/projects/t-rex-v3/', '/lab/']) {
+for (const route of ['/', '/about/', '/experience/', '/contact/']) {
   test(`route ${route} has no detectable WCAG A/AA violations`, async ({ page }) => {
     await page.goto(route);
     const results = await new AxeBuilder({ page })

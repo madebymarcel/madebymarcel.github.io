@@ -5,7 +5,7 @@
     >
     <button
       #menuButton
-      class="ds-button ds-button--secondary menu-toggle"
+      class="menu-toggle"
       type="button"
       aria-haspopup="dialog"
       aria-controls="header-actions"
@@ -47,7 +47,7 @@
     }
   </nav>
   <button
-    class="ds-button ds-button--secondary theme-toggle"
+    class="theme-toggle"
     type="button"
     [attr.aria-pressed]="theme.mode() === 'dark'"
     (click)="theme.toggle()"

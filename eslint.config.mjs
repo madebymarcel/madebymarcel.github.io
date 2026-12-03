@@ -13,7 +13,6 @@ export default tseslint.config(
       '.lighthouseci/**',
       'playwright-report/**',
       'test-results/**',
-      'prototypes/**',
     ],
   },
   {
