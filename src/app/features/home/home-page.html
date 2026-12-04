@@ -9,7 +9,7 @@
       </span>
       <svg class="wordmark-drawing" viewBox="-1 -3 572.47 106" aria-hidden="true" focusable="false">
         @for (letter of letters; track $index) {
-          <path [attr.d]="letter" pathLength="1" [style.--letter-index]="$index" />
+        <path [attr.d]="letter" pathLength="1" [style.--letter-index]="$index" />
         }
       </svg>
     </h1>
