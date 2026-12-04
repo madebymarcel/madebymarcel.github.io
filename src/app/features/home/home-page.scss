@@ -1,0 +1,96 @@
+.lettering-page {
+  display: grid;
+  gap: 2rem;
+}
+
+.lettering-examples {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.lettering-example {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  padding-block-end: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.lettering-example h2 {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+.drawing {
+  display: block;
+  width: min(100%, 16rem);
+  height: auto;
+  color: var(--accent);
+  overflow: visible;
+}
+
+.drawing path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw-stroke var(--draw-duration) ease-in-out var(--draw-delay) both;
+}
+
+.drawing--fill path {
+  fill: currentColor;
+  animation:
+    draw-stroke var(--draw-duration) ease-in-out var(--draw-delay) both,
+    fill-lettering 450ms ease-out 2.2s both;
+}
+
+.drawing--handwriting path {
+  stroke-width: 2.2;
+  animation-timing-function: linear;
+}
+
+@keyframes draw-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fill-lettering {
+  from {
+    fill-opacity: 0;
+  }
+
+  to {
+    fill-opacity: 1;
+  }
+}
+
+@media (min-width: 720px) {
+  .lettering-examples {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawing path {
+    animation: none;
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .drawing {
+    color: CanvasText;
+  }
+}
