@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-The public site consists of Home, About, Experience and Contact. Styling lives in ordinary global and component CSS/SCSS.
+The public site is one scrolling page with Home, About, Experience and Contact sections. A fixed bookmark rail links to each content section and contains the theme switch. The old page URLs redirect to their matching section anchors. Styling lives in ordinary global and component CSS/SCSS.
 
 ## Checks
 

@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-for (const route of ['/', '/about/', '/experience/', '/contact/']) {
+test.use({ reducedMotion: 'reduce' });
+
+for (const route of ['/', '/#about', '/#experience', '/#contact']) {
   test(`route ${route} has no detectable WCAG A/AA violations`, async ({ page }) => {
     await page.goto(route);
     const results = await new AxeBuilder({ page })
@@ -14,16 +16,19 @@ for (const route of ['/', '/about/', '/experience/', '/contact/']) {
 test('dark theme has no detectable WCAG A/AA violations', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  const menu = page.getByRole('button', { name: 'Menu' });
-  if (await menu.isVisible()) {
-    await menu.click();
-    await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCSS('opacity', '1');
-  }
-
+  const headings = page.locator('.section-heading');
+  const lightHeadingColor = await headings.first().evaluate((element) => {
+    return globalThis.getComputedStyle(element).color;
+  });
   const themeToggle = page.getByRole('switch', { name: 'Dark mode' });
   await themeToggle.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(themeToggle).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.wordmark-role')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(page.locator('.wordmark-interest')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  for (const heading of await headings.all()) {
+    await expect(heading).not.toHaveCSS('color', lightHeadingColor);
+  }
 
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

@@ -5,27 +5,33 @@
 .home-intro {
   display: grid;
   place-items: center;
-  min-height: 55vh;
-  min-height: 55svh;
+  min-height: 100vh;
+  min-height: 100svh;
   padding-block: 4rem;
-  color: #000;
-}
-
-:host-context([data-theme='dark']) .home-intro {
-  color: #fff;
+  color: var(--wordmark-ink);
+  overflow-anchor: none;
 }
 
 .hero-wordmark {
-  width: min(100%, 42rem);
+  --wordmark-gutter: clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem);
+
+  position: fixed;
+  inset: 0;
+  width: min(42rem, calc(100% - 2 * var(--wordmark-gutter)));
+  height: fit-content;
+  margin: auto;
   container-type: inline-size;
-  font-family: 'Microsoft Yi Baiti', Arial, sans-serif;
+  font-family: 'Raleway', Arial, sans-serif;
+  font-weight: 200;
+  pointer-events: none;
+  will-change: transform;
 }
 
 .wordmark-heading {
   display: grid;
   gap: 5cqw;
   margin: 0;
-  font-weight: 400;
+  font-weight: inherit;
   line-height: 1;
 }
 
@@ -90,72 +96,38 @@
   text-transform: uppercase;
 }
 
+.wordmark-role,
+.wordmark-interest {
+  color: var(--wordmark-ink);
+}
+
 .wordmark-diamond {
   flex: none;
-  width: 1.3cqw;
-  height: 1.3cqw;
+  width: 2cqw;
+  height: 2cqw;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .wordmark-rule {
-    animation: extend-rule 600ms ease-out both;
-  }
-
-  .wordmark-eyebrow > span:nth-child(2) {
-    animation: reveal 600ms ease-out both;
-  }
-
-  .wordmark-drawing path {
-    animation: draw-letter 1400ms ease-in-out calc(200ms + var(--letter-index) * 90ms) both;
-  }
-
-  .wordmark-caption {
-    animation: reveal 500ms ease-out 1900ms both;
+@media (max-height: 520px) {
+  .hero-wordmark {
+    right: var(--bookmark-width);
+    width: min(42rem, calc(100% - var(--bookmark-width) - 2 * var(--wordmark-gutter)));
   }
 }
 
-@keyframes extend-rule {
-  from {
-    transform: scaleX(0);
-  }
-
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@keyframes draw-letter {
-  0% {
-    stroke-dashoffset: 1;
-    fill-opacity: 0;
-  }
-
-  75% {
-    stroke-dashoffset: 0;
-    fill-opacity: 0;
-  }
-
-  100% {
-    stroke-dashoffset: 0;
-    fill-opacity: 1;
-  }
-}
-
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
+@media (prefers-reduced-motion: reduce) {
+  .hero-wordmark {
+    // Without an exit animation, let the complete wordmark scroll away with Home.
+    position: static;
+    width: min(100%, 42rem);
+    height: auto;
+    margin: 0;
+    will-change: auto;
   }
 }
 
 @media (forced-colors: active) {
   .home-intro {
-    color: CanvasText;
+    --wordmark-ink: CanvasText;
   }
 
   .wordmark-rule {

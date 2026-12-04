@@ -1,12 +1,12 @@
 import { Component, ElementRef, inject, viewChild } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { RouteFocus } from './core/navigation/route-focus.directive';
-import { SiteHeader } from './layout/site-header/site-header';
+import { BookmarkNavigation } from './layout/bookmark-navigation/bookmark-navigation';
 import { SiteFooter } from './layout/site-footer/site-footer';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouteFocus, SiteHeader, SiteFooter],
+  imports: [RouterOutlet, RouteFocus, BookmarkNavigation, SiteFooter],
   templateUrl: './app.html',
 })
 export class App {

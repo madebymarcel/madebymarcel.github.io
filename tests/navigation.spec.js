@@ -1,61 +1,144 @@
 import { expect, test } from '@playwright/test';
 
-test('primary navigation works and supports browser history', async ({ page }) => {
-  await page.goto('/');
-  const menu = page.getByRole('button', { name: 'Menu' });
-  if (await menu.isVisible()) await menu.click();
-
-  await page
-    .getByRole('navigation', { name: 'Primary' })
-    .getByRole('link', { name: 'About' })
-    .click();
-  const heading = page.getByRole('heading', { name: 'About' });
-  await expect(heading).toBeVisible();
-  await expect(heading).toBeFocused();
-  await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Made by Marcel' })).toBeVisible();
-  await page.goForward();
-  await expect(heading).toBeVisible();
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
-test('mobile menu opens and Escape restores focus', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'Mobile browser only');
+test('home contains all sections in order without a header', async ({ page }) => {
   await page.goto('/');
-  const menu = page.getByRole('button', { name: 'Menu' });
-  await expect(menu).toBeVisible();
-  await menu.click();
-  const drawer = page.getByRole('dialog', { name: 'Menu' });
-  await expect(drawer).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Close' })).toHaveAttribute(
-    'aria-expanded',
-    'true',
+  await expect(page.locator('header')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Made by Marcel');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'About',
+    'Experience',
+    'Contact',
+  ]);
+  const sections = await page
+    .locator('[data-page-section]')
+    .evaluateAll((elements) =>
+      elements.map((element) => ({ id: element.id, top: element.getBoundingClientRect().top })),
+    );
+  expect(sections.map((section) => section.id)).toEqual(['home', 'about', 'experience', 'contact']);
+  for (let index = 1; index < sections.length; index++) {
+    expect(sections[index].top).toBeGreaterThan(sections[index - 1].top);
+  }
+  await expect(page.getByRole('navigation', { name: 'Primary' })).toBeInViewport();
+});
+
+test('bookmarks scroll to sections, focus headings and highlight the current section', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const navigation = page.getByRole('navigation', { name: 'Primary' });
+  for (const label of ['About', 'Experience', 'Contact']) {
+    const link = navigation.getByRole('link', { name: label, exact: true });
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`/#${label.toLowerCase()}$`));
+    await expect(page.getByRole('heading', { name: label, exact: true })).toBeFocused();
+    await expect(link).toHaveAttribute('aria-current', 'location');
+    await expect(navigation.locator('a[aria-current]')).toHaveCount(1);
+    const top = await page
+      .locator(`#${label.toLowerCase()}`)
+      .evaluate((element) => element.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top).toBeLessThanOrEqual(40);
+  }
+});
+
+test('manual scrolling updates the active bookmark and reselecting a bookmark scrolls again', async ({
+  page,
+}) => {
+  await page.goto('/#about');
+  const navigation = page.getByRole('navigation', { name: 'Primary' });
+  await expect(navigation.getByRole('link', { name: 'About', exact: true })).toHaveAttribute(
+    'aria-current',
+    'location',
   );
-  await expect(page.locator('.site-content')).toHaveAttribute('inert', '');
-  await page.keyboard.press('Escape');
-  await expect(drawer).toBeHidden();
-  await expect(menu).toBeFocused();
-  await expect(page.locator('.site-content')).not.toHaveAttribute('inert');
+  await page.locator('#experience').evaluate((element) => element.scrollIntoView());
+  await expect(navigation.getByRole('link', { name: 'Experience', exact: true })).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+  await expect(page).toHaveURL(/\/#about$/);
+  await navigation.getByRole('link', { name: 'About', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeFocused();
+  await expect(navigation.getByRole('link', { name: 'About', exact: true })).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+  await page.evaluate(() => globalThis.scrollTo(0, 0));
+  await expect(navigation.locator('a[aria-current]')).toHaveCount(0);
 });
 
-test('desktop navigation is visible without a menu toggle', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Desktop browser only');
+test('bookmark navigation supports browser history', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
+  const navigation = page.getByRole('navigation', { name: 'Primary' });
+  await navigation.getByRole('link', { name: 'About', exact: true }).click();
+  await navigation.getByRole('link', { name: 'Contact', exact: true }).click();
+  await page.goBack();
+  await expect(navigation.getByRole('link', { name: 'About', exact: true })).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+  await page.goForward();
+  await expect(navigation.getByRole('link', { name: 'Contact', exact: true })).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+});
+
+test('bookmarks are bordered, rounded only on the left and fixed to the lower right', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const navigation = page.getByRole('navigation', { name: 'Primary' });
+  const about = navigation.getByRole('link', { name: 'About', exact: true });
+  const contact = navigation.getByRole('link', { name: 'Contact', exact: true });
+  for (const tab of await navigation.locator('.bookmark').all()) {
+    await expect(tab).toHaveCSS('border-top-left-radius', '12px');
+    await expect(tab).toHaveCSS('border-top-right-radius', '0px');
+    await expect(tab).toHaveCSS('border-bottom-right-radius', '0px');
+    await expect(tab).toHaveCSS('border-bottom-left-radius', '12px');
+    await expect(tab).toHaveCSS('border-top-width', '1px');
+    await expect(tab).toBeInViewport();
+  }
+  const bounds = await contact.boundingBox();
+  const viewport = await page.evaluate(() => ({
+    width: globalThis.document.documentElement.clientWidth,
+    height: globalThis.innerHeight,
+  }));
+  expect(bounds.x + bounds.width).toBeCloseTo(viewport.width, 0);
+  expect(bounds.y).toBeGreaterThan(viewport.height / 2);
+  await about.click();
+  await expect(about).toHaveAttribute('aria-current', 'location');
+  await expect(about).toHaveCSS('background-color', 'rgb(160, 77, 36)');
+  const colors = await navigation.evaluate((element) =>
+    Array.from(
+      element.querySelectorAll('a'),
+      (link) => globalThis.getComputedStyle(link).backgroundColor,
+    ),
+  );
+  expect(colors[0]).not.toBe(colors[1]);
+  expect(colors[1]).toBe(colors[2]);
 });
 
 test('skip link moves keyboard focus to the main content', async ({ page }) => {
-  await page.goto('/about/');
+  await page.goto('/');
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
-  await expect(page).toHaveURL(/\/about\/?$/);
 });
 
 test('unknown direct URL displays a helpful 404 page', async ({ page }) => {
   await page.goto('/this-page-is-not-here');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Return home' })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Primary' })
+    .getByRole('link', { name: 'About', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeFocused();
+  await expect(page).toHaveURL(/\/#about$/);
 });
