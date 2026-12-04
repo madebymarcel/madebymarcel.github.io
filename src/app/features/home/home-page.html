@@ -1,26 +1,24 @@
-<section class="content-page lettering-page">
-  <h1>Made by Marcel</h1>
-  <div class="lettering-examples">
-    @for (sample of samples; track sample.kind) {
-    <section class="lettering-example">
-      <h2>{{ sample.title }}</h2>
-      <svg
-        [class]="'drawing drawing--' + sample.kind"
-        viewBox="0 0 208 90"
-        role="img"
-        aria-label="Marcel"
-        focusable="false"
-      >
-        @for (stroke of sample.strokes; track $index) {
-        <path
-          [attr.d]="stroke.d"
-          pathLength="1"
-          [style.--draw-delay]="stroke.delay"
-          [style.--draw-duration]="stroke.duration"
-        />
+<section class="home-intro">
+  <div class="hero-wordmark">
+    <h1 class="wordmark-heading" aria-label="Made by Marcel">
+      <span class="wordmark-accessible-title">Made by Marcel</span>
+      <span class="wordmark-eyebrow" aria-hidden="true">
+        <span class="wordmark-rule"></span>
+        <span class="wordmark-eyebrow-label"></span>
+        <span class="wordmark-rule"></span>
+      </span>
+      <svg class="wordmark-drawing" viewBox="-1 -3 572.47 106" aria-hidden="true" focusable="false">
+        @for (letter of letters; track $index) {
+          <path [attr.d]="letter" pathLength="1" [style.--letter-index]="$index" />
         }
       </svg>
-    </section>
-    }
+    </h1>
+    <p class="wordmark-caption">
+      <span>Front-end developer</span>
+      <svg class="wordmark-diamond" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+        <path d="M5 0 10 5 5 10 0 5Z" fill="currentColor" />
+      </svg>
+      <span>UX enthusiast</span>
+    </p>
   </div>
 </section>
