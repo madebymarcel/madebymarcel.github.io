@@ -1,13 +1,6 @@
 :host {
-  --drawer-motion: 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
-  --glass-tint: rgb(255 255 255 / 20%);
-  --glass-edge: rgb(255 255 255 / 90%);
+  --drawer-motion: 0.6s cubic-bezier(0.76, 0, 0.24, 1);
   display: block;
-}
-
-:host-context([data-theme='dark']) {
-  --glass-tint: rgb(21 20 27 / 25%);
-  --glass-edge: rgb(255 255 255 / 25%);
 }
 
 .site-header {
@@ -119,87 +112,31 @@ nav a.active {
 
 .navigation-drawer {
   position: fixed;
-  inset: calc(var(--header-bottom, 0px) + 5px) 5px 5px auto;
+  inset: var(--header-bottom, 0px) 0 0 auto;
   z-index: 1;
   margin: 0;
   width: min(22rem, 85vw);
-  max-width: calc(100% - 10px);
+  max-width: 100%;
   height: auto;
-  max-height: calc(100dvh - var(--header-bottom, 0px) - 10px);
+  max-height: calc(100dvh - var(--header-bottom, 0px));
   padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 1.5rem;
-  background: var(--surface);
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--background);
   color: var(--text);
   overflow: auto;
   overscroll-behavior: contain;
-  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
+  box-shadow: -8px 0 32px rgb(0 0 0 / 15%);
   opacity: 0;
-  transform: translateX(calc(100% + 5px)) scale(0.98);
-  transform-origin: right center;
+  transform: translateX(100%);
   transition:
     transform var(--drawer-motion),
     opacity var(--drawer-motion);
 }
 
-// Keep an opaque, legible surface when backdrop filters are unavailable.
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .navigation-drawer {
-    background: var(--glass-tint);
-    border-color: var(--glass-edge);
-    -webkit-backdrop-filter: blur(24px) saturate(140%);
-    backdrop-filter: blur(24px) saturate(140%);
-  }
-}
-
 .navigation-drawer.is-open {
   opacity: 1;
-  transform: translateX(0) scale(1);
-}
-
-.navigation-drawer nav a {
-  color: var(--text);
-  border-radius: 0.5rem;
-}
-
-.navigation-drawer nav a:hover,
-.navigation-drawer nav a.active {
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-}
-
-// Support text contrast locally without covering the entire glass surface.
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .navigation-drawer nav a,
-  .navigation-drawer .theme-toggle {
-    align-self: flex-start;
-    min-inline-size: 2.75rem;
-    padding-inline: 0.75rem;
-    background: color-mix(in srgb, var(--surface) 90%, transparent);
-  }
-
-  .navigation-drawer nav a:hover,
-  .navigation-drawer nav a.active {
-    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  }
-
-  .navigation-drawer .theme-toggle[aria-pressed='true'] {
-    background: var(--accent);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .navigation-drawer {
-    background: var(--surface);
-    border-color: var(--border-strong);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
-  }
-
-  .navigation-drawer nav a,
-  .navigation-drawer .theme-toggle:not([aria-pressed='true']) {
-    background: var(--surface);
-  }
+  transform: translateX(0);
 }
 
 @media (min-width: 901px) {
