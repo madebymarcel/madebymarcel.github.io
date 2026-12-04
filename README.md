@@ -28,3 +28,5 @@ npm run test:e2e
 Pull requests and main builds run a small desktop Chromium and mobile WebKit smoke suite. The scheduled or manually triggered workflow also runs the full cross-browser suite and Lighthouse. GitHub Pages deploys after validation on main.
 
 Earlier experiments are preserved in the [archive branch](https://github.com/madebymarcel/madebymarcel.github.io/tree/archive/portfolio-experiments-2026-12-03).
+
+The original WebGL water homepage is preserved in the [water archive branch](https://github.com/madebymarcel/madebymarcel.github.io/tree/archive/homepage-water-2026-12-04).

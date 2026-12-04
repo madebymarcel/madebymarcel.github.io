@@ -138,12 +138,6 @@ a {
   overflow-wrap: break-word;
 }
 
-/* The home hero uses the full available width. */
-.site-main:has(.water-hero) {
-  max-width: none;
-  padding: 0;
-}
-
 .skip-link {
   position: absolute;
   top: calc(-1 * 5.5625rem);

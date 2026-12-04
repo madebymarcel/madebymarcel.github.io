@@ -1,28 +1,10 @@
-import {
-  afterNextRender,
-  Component,
-  DestroyRef,
-  ElementRef,
-  inject,
-  viewChild,
-} from '@angular/core';
-import { startWaterShader } from './water-shader';
+import { Component } from '@angular/core';
 
 @Component({
-  templateUrl: './home-page.html',
-  styleUrl: './home-page.scss',
+  template: `
+    <section class="content-page">
+      <h1>Made by Marcel</h1>
+    </section>
+  `,
 })
-export class HomePage {
-  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('waterCanvas');
-  private readonly destroyRef = inject(DestroyRef);
-  private disposeWater?: () => void;
-
-  constructor() {
-    // afterNextRender runs only in the browser, so static prerendering stays safe.
-    afterNextRender(() => {
-      const canvas = this.canvas()?.nativeElement;
-      if (canvas) this.disposeWater = startWaterShader(canvas);
-    });
-    this.destroyRef.onDestroy(() => this.disposeWater?.());
-  }
-}
+export class HomePage {}
