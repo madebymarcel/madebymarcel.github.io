@@ -90,6 +90,7 @@ test('bookmark navigation supports browser history', async ({ page }) => {
 test('bookmarks are bordered, rounded only on the left and fixed to the lower right', async ({
   page,
 }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   const navigation = page.getByRole('navigation', { name: 'Primary' });
   const about = navigation.getByRole('link', { name: 'About', exact: true });
@@ -110,6 +111,8 @@ test('bookmarks are bordered, rounded only on the left and fixed to the lower ri
   expect(bounds.x + bounds.width).toBeCloseTo(viewport.width, 0);
   expect(bounds.y).toBeGreaterThan(viewport.height / 2);
   await about.click();
+  await expect(about).toHaveAttribute('aria-current', 'location');
+  await expect(about).toHaveCSS('background-color', 'rgb(160, 77, 36)');
   const colors = await navigation.evaluate((element) =>
     Array.from(
       element.querySelectorAll('a'),

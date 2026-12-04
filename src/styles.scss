@@ -3,6 +3,7 @@
   --background: oklch(97.61% 0.0041 91.45);
   --surface: oklch(100% 0 0);
   --text: oklch(25.07% 0.017 280.1);
+  --wordmark-ink: #000;
   --muted: oklch(46.66% 0.0195 278.11);
   --accent: #a04d24;
   --on-accent: oklch(100% 0 0);
@@ -33,6 +34,7 @@
   --background: oklch(19.57% 0.014 291.6);
   --surface: oklch(24.6% 0.019 294.13);
   --text: oklch(96.76% 0.0062 317.75);
+  --wordmark-ink: #fff;
   --muted: oklch(81.26% 0.0188 303.35);
   --accent: #f2a978;
   --on-accent: oklch(19.57% 0.014 291.6);
@@ -139,6 +141,7 @@ a {
 
 .content-page h1,
 .content-page h2.section-heading {
+  color: var(--text);
   font-size: clamp(1.953125rem, 1.192233rem + 3.80446vw, 4.235801rem);
   letter-spacing: -0.055em;
   line-height: 1.12;

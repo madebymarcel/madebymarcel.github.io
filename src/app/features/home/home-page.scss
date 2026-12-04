@@ -8,12 +8,8 @@
   min-height: 100vh;
   min-height: 100svh;
   padding-block: 4rem;
-  color: #000;
+  color: var(--wordmark-ink);
   overflow-anchor: none;
-}
-
-:host-context([data-theme='dark']) .home-intro {
-  color: #fff;
 }
 
 .hero-wordmark {
@@ -100,6 +96,11 @@
   text-transform: uppercase;
 }
 
+.wordmark-role,
+.wordmark-interest {
+  color: var(--wordmark-ink);
+}
+
 .wordmark-diamond {
   flex: none;
   width: 2cqw;
@@ -126,7 +127,7 @@
 
 @media (forced-colors: active) {
   .home-intro {
-    color: CanvasText;
+    --wordmark-ink: CanvasText;
   }
 
   .wordmark-rule {
