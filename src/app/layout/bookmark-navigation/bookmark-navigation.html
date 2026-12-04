@@ -1,0 +1,44 @@
+<nav class="bookmark-rail" aria-label="Primary">
+  @for (bookmark of bookmarks; track bookmark.id) {
+  <a
+    class="bookmark"
+    routerLink="/"
+    [fragment]="bookmark.id"
+    [class.active]="activeSection() === bookmark.id"
+    [attr.aria-current]="activeSection() === bookmark.id ? 'location' : null"
+    (click)="revisitSection($event, bookmark.id)"
+    >{{ bookmark.label }}</a
+  >
+  }
+  <button
+    class="bookmark theme-toggle"
+    type="button"
+    role="switch"
+    aria-label="Dark mode"
+    [attr.aria-checked]="theme.mode() === 'dark'"
+    [attr.title]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+    (click)="theme.toggle()"
+  >
+    <svg
+      [class.theme-sun]="theme.mode() === 'dark'"
+      [class.theme-moon]="theme.mode() === 'light'"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      @if (theme.mode() === 'dark') {
+      <circle cx="12" cy="12" r="4" />
+      <path
+        d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"
+      />
+      } @else {
+      <path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z" />
+      }
+    </svg>
+  </button>
+</nav>

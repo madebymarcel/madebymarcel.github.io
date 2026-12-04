@@ -1,9 +1,15 @@
 import { Component } from '@angular/core';
 
 @Component({
+  selector: 'app-contact-section',
   template: `
-    <section class="content-page">
-      <h1>Contact</h1>
+    <section
+      id="contact"
+      class="content-page one-page-section"
+      data-page-section
+      aria-labelledby="contact-heading"
+    >
+      <h2 id="contact-heading" class="section-heading" tabindex="-1">Contact</h2>
     </section>
   `,
 })

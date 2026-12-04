@@ -8,19 +8,18 @@ export const routes: Routes = [
   },
   {
     path: 'about',
-    title: 'About | Made by Marcel',
-    loadComponent: () => import('./features/about/about-page').then((m) => m.AboutPage),
+    pathMatch: 'full',
+    redirectTo: '/#about',
   },
   {
     path: 'experience',
-    title: 'Experience | Made by Marcel',
-    loadComponent: () =>
-      import('./features/experience/experience-page').then((m) => m.ExperiencePage),
+    pathMatch: 'full',
+    redirectTo: '/#experience',
   },
   {
     path: 'contact',
-    title: 'Contact | Made by Marcel',
-    loadComponent: () => import('./features/contact/contact-page').then((m) => m.ContactPage),
+    pathMatch: 'full',
+    redirectTo: '/#contact',
   },
   {
     path: '404',

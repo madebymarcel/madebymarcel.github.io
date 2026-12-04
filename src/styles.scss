@@ -1,4 +1,5 @@
 :root {
+  --bookmark-width: 9.5rem;
   --background: oklch(97.61% 0.0041 91.45);
   --surface: oklch(100% 0 0);
   --text: oklch(25.07% 0.017 280.1);
@@ -8,9 +9,9 @@
   --border: oklch(91.77% 0.0025 345.22);
   --border-strong: oklch(56.5% 0.0156 299.57);
 
-  /* Keep centered navigation stable when routes gain or lose a scrollbar. */
-  scrollbar-gutter: stable;
   color-scheme: light;
+  /* Expanding letters and entering bookmarks must not widen the mobile viewport. */
+  overflow-x: clip;
   background: var(--background);
   color: var(--text);
   font-family:
@@ -25,6 +26,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   line-height: 1.55;
+  scroll-behavior: smooth;
 }
 
 :root[data-theme='dark'] {
@@ -38,17 +40,6 @@
   --border-strong: oklch(64.82% 0.0325 304.87);
 
   color-scheme: dark;
-}
-
-/* Fallback for browsers without stable gutters. */
-@supports not (scrollbar-gutter: stable) {
-  :root {
-    overflow-y: scroll;
-  }
-}
-
-:root:has(.navigation-drawer.is-open) {
-  overflow-y: hidden;
 }
 
 /* Keep native control behavior; normalize only inconsistent browser defaults. */
@@ -119,17 +110,6 @@ a {
   color: var(--accent);
 }
 
-.site-content {
-  transform: translateX(0);
-  transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1);
-}
-
-@media (max-width: 900px) {
-  :root:has(.navigation-drawer.is-open) .site-content {
-    transform: translateX(calc(-1 * min(22rem, 85vw)));
-  }
-}
-
 .site-main {
   max-width: 70rem;
   margin: 0 auto;
@@ -157,7 +137,8 @@ a {
   padding-block: clamp(2.125rem, 0.979167rem + 5.729167vw, 5.5625rem);
 }
 
-.content-page h1 {
+.content-page h1,
+.content-page h2.section-heading {
   font-size: clamp(1.953125rem, 1.192233rem + 3.80446vw, 4.235801rem);
   letter-spacing: -0.055em;
   line-height: 1.12;
@@ -179,11 +160,27 @@ a {
   margin-block: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .site-content {
-    transition: none;
-  }
+.one-page-section {
+  min-height: 80vh;
+  min-height: 80svh;
+  margin-right: var(--bookmark-width);
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 2rem;
+}
 
+@media (max-width: 600px) {
+  :root {
+    --bookmark-width: 8rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .home-intro {
+    padding-right: var(--bookmark-width);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {

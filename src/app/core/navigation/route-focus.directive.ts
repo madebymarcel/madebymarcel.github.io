@@ -1,7 +1,7 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Directive, ElementRef, inject, PLATFORM_ID } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
+import { Router, Scroll } from '@angular/router';
 import { filter } from 'rxjs';
 
 @Directive({ selector: 'main[appRouteFocus]' })
@@ -14,19 +14,21 @@ export class RouteFocus {
   constructor() {
     this.router.events
       .pipe(
-        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        filter((event): event is Scroll => event instanceof Scroll),
         takeUntilDestroyed(),
       )
       .subscribe((event) => {
         // Do not steal focus from the browser on the initial page load.
-        if (!isPlatformBrowser(this.platformId) || event.id === 1) return;
+        if (!isPlatformBrowser(this.platformId) || event.routerEvent.id === 1) return;
 
         this.document.defaultView?.requestAnimationFrame(() => {
-          const heading = this.host.nativeElement.querySelector('h1');
+          const section = event.anchor ? this.document.getElementById(event.anchor) : null;
+          const heading =
+            section?.querySelector('h1, h2') ?? this.host.nativeElement.querySelector('h1');
           if (!heading) return;
 
           heading.setAttribute('tabindex', '-1');
-          heading.focus({ preventScroll: true });
+          (heading as HTMLElement).focus({ preventScroll: true });
         });
       });
   }
