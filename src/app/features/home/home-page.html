@@ -1,0 +1,26 @@
+<section class="content-page lettering-page">
+  <h1>Made by Marcel</h1>
+  <div class="lettering-examples">
+    @for (sample of samples; track sample.kind) {
+    <section class="lettering-example">
+      <h2>{{ sample.title }}</h2>
+      <svg
+        [class]="'drawing drawing--' + sample.kind"
+        viewBox="0 0 208 90"
+        role="img"
+        aria-label="Marcel"
+        focusable="false"
+      >
+        @for (stroke of sample.strokes; track $index) {
+        <path
+          [attr.d]="stroke.d"
+          pathLength="1"
+          [style.--draw-delay]="stroke.delay"
+          [style.--draw-duration]="stroke.duration"
+        />
+        }
+      </svg>
+    </section>
+    }
+  </div>
+</section>

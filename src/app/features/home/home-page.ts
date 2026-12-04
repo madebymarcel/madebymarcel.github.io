@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
+import { letteringSamples } from './lettering';
 
 @Component({
-  template: `
-    <section class="content-page">
-      <h1>Made by Marcel</h1>
-    </section>
-  `,
+  templateUrl: './home-page.html',
+  styleUrl: './home-page.scss',
 })
-export class HomePage {}
+export class HomePage {
+  protected readonly samples = letteringSamples;
+}
