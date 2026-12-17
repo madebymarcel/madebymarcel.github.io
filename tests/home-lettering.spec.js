@@ -4,7 +4,9 @@ test('home shows one complete wordmark with reduced motion', async ({ page }) =>
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Made by Marcel' })).toBeVisible();
-  await expect(page.getByText('Front-end developer', { exact: true })).toBeVisible();
+  await expect(
+    page.locator('#home').getByText('Front-end developer', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText('Design enthusiast', { exact: true })).toBeVisible();
   await expect(page.locator('.wordmark-diamond')).toBeVisible();
   await expect(page.locator('.wordmark-drawing')).toHaveCount(1);

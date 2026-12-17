@@ -1,3 +1,4 @@
+import { LanguageService } from './core/language.service';
 import { Component, ElementRef, inject, viewChild } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { RouteFocus } from './core/navigation/route-focus.directive';
@@ -10,6 +11,8 @@ import { SiteFooter } from './layout/site-footer/site-footer';
   templateUrl: './app.html',
 })
 export class App {
+  protected readonly i18n = inject(LanguageService);
+
   private readonly router = inject(Router);
   private readonly mainContent = viewChild<ElementRef<HTMLElement>>('mainContent');
 

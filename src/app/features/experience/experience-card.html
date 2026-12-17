@@ -1,28 +1,40 @@
-@let item = project();
+@let item = project(); @let lang = i18n.language(); @let copy = item[lang]; @let format =
+item.startDate.length === 4 ? 'y' : 'MMM y';
 <article>
   <div class="heading">
     <p class="meta">
       <strong>{{ item.company }}</strong>
       <span>
-        <time [attr.datetime]="item.startDate">{{ item.startDate | date: 'MMM y' }}</time>
-        – @if (item.endDate) {
-        <time [attr.datetime]="item.endDate">{{ item.endDate | date: 'MMM y' }}</time>
-        } @else { Present }
+        <time [attr.datetime]="item.startDate"
+          >{{ item.startDate | date: format : undefined : lang }}</time
+        >
+        @if (item.endDate) { –
+        <time [attr.datetime]="item.endDate"
+          >{{ item.endDate | date: format : undefined : lang }}</time
+        >
+        }
       </span>
+      @if (copy.periodNote) { <span>{{ copy.periodNote }}</span> }
     </p>
-    <h3>{{ item.project }}</h3>
-    <p class="role">{{ item.role }}</p>
+    <h3>{{ copy.project }}</h3>
+    <p class="role">{{ copy.role }}</p>
   </div>
-  <p>{{ item.description }}</p>
+  <p>{{ copy.description }}</p>
   <div>
-    <strong>What I did</strong>
+    <strong>{{ i18n.text().tasks }}</strong>
     <ul>
-      @for (task of item.responsibilities; track task) {
+      @for (task of copy.responsibilities; track task) {
       <li>{{ task }}</li>
       }
     </ul>
   </div>
-  <div role="group" aria-label="Filter by technology">
+  @if (copy.result) {
+  <div>
+    <strong>{{ i18n.text().result }}</strong>
+    <p>{{ copy.result }}</p>
+  </div>
+  }
+  <div role="group" [attr.aria-label]="i18n.text().badge">
     @for (id of item.technologies; track id) {
     <button
       appTechnologyBadge

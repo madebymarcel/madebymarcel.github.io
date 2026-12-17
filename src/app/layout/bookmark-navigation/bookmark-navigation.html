@@ -1,4 +1,4 @@
-<nav class="bookmark-rail" aria-label="Primary">
+<nav class="bookmark-rail" [attr.aria-label]="i18n.text().primary">
   @for (bookmark of bookmarks; track bookmark.id) {
   <a
     class="bookmark"
@@ -7,16 +7,16 @@
     [class.active]="activeSection() === bookmark.id"
     [attr.aria-current]="activeSection() === bookmark.id ? 'location' : null"
     (click)="revisitSection($event, bookmark.id)"
-    >{{ bookmark.label }}</a
+    >{{ i18n.text()[bookmark.id] }}</a
   >
   }
   <button
     class="bookmark theme-toggle"
     type="button"
     role="switch"
-    aria-label="Dark mode"
+    [attr.aria-label]="i18n.text().dark"
     [attr.aria-checked]="theme.mode() === 'dark'"
-    [attr.title]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+    [attr.title]="theme.mode() === 'dark' ? i18n.text().lightSwitch : i18n.text().darkSwitch"
     (click)="theme.toggle()"
   >
     <svg
@@ -40,5 +40,13 @@
       <path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z" />
       }
     </svg>
+  </button>
+  <button
+    type="button"
+    class="bookmark language"
+    (click)="i18n.toggle()"
+    [attr.lang]="i18n.language() === 'en' ? 'nl' : 'en'"
+  >
+    {{ i18n.language() === 'en' ? 'Nederlands' : 'English' }}
   </button>
 </nav>

@@ -12,6 +12,8 @@ import { Component, input } from '@angular/core';
       background: transparent;
       font-size: 0.875rem;
       cursor: pointer;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
 
     :host(:hover) {

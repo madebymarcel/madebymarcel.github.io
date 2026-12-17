@@ -4,12 +4,15 @@
   data-page-section
   aria-labelledby="experience-heading"
 >
-  <h2 id="experience-heading" class="section-heading" tabindex="-1">Experience</h2>
-  <div role="group" aria-label="Filter projects by technology">
+  <h2 id="experience-heading" class="section-heading" tabindex="-1">
+    {{ i18n.text().experience }}
+  </h2>
+  <div role="group" [attr.aria-label]="i18n.text().filter">
     <button appTechnologyBadge [active]="!selected().length" (click)="selected.set([])">
-      All ({{ total }})
+      {{ i18n.text().all }} ({{ total }})
     </button>
-    @for (filter of filters; track filter.id) {
+    @for (filter of filters; track filter.id) { @if ($index < 6 || expanded() ||
+    selected().includes(filter.id)) {
     <button
       appTechnologyBadge
       [active]="selected().includes(filter.id)"
@@ -17,13 +20,21 @@
     >
       {{ filter.name }} ({{ filter.count }})
     </button>
-    }
+    }}
+    <button
+      type="button"
+      class="expand"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      {{ expanded() ? i18n.text().less : i18n.text().more }}
+    </button>
   </div>
   <p role="status">
-    @if (visible().length) { Showing {{ visible().length }} of {{ total }} projects } @else { No
-    projects use all these technologies. Remove a filter or select All. }
+    @if (visible().length) { {{ i18n.text().count(visible().length,total) }} } @else { {{
+    i18n.text().empty }} }
   </p>
-  @for (project of visible(); track project.project) {
+  @for (project of visible(); track project) {
   <app-experience-card
     [project]="project"
     [selected]="selected()"

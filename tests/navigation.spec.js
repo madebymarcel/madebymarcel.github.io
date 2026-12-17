@@ -40,7 +40,8 @@ test('bookmarks scroll to sections, focus headings and highlight the current sec
     const top = await page
       .locator(`#${label.toLowerCase()}`)
       .evaluate((element) => element.getBoundingClientRect().top);
-    expect(top).toBeGreaterThanOrEqual(0);
+    // Scroll positions can round a fractional section offset to the nearest pixel.
+    expect(Math.round(top)).toBeGreaterThanOrEqual(0);
     expect(top).toBeLessThanOrEqual(40);
   }
 });
