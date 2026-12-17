@@ -254,7 +254,6 @@ export const projects: Experience[] = [
       'storybook',
       'react-hook-form',
       'formik',
-      'orval',
       'react-router',
       'swagger',
       'contrast-testing',

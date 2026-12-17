@@ -2,7 +2,7 @@ import { LanguageService } from '../../core/language.service';
 import { inject, Component, computed, signal } from '@angular/core';
 import { ExperienceCard } from './experience-card';
 import { projects } from './experience-data';
-import { categories, technologies, Technology } from './technologies';
+import { categories, categoryColours, technologies, Technology } from './technologies';
 import { TechnologyBadge } from './technology-badge';
 
 @Component({
@@ -15,7 +15,7 @@ export class ExperiencePage {
   protected readonly i18n = inject(LanguageService);
 
   readonly selected = signal<Technology[]>([]);
-  readonly expanded = signal(false);
+
   readonly total = projects.length;
   readonly filters = (Object.keys(technologies) as Technology[])
     .map((id) => ({
@@ -26,24 +26,13 @@ export class ExperiencePage {
     .filter((filter) => filter.count > 0)
     .sort((a, b) => b.count - a.count);
 
-  readonly categories = categories;
-  readonly category = signal('');
-  readonly featured: Technology[] = [
-    'react',
-    'typescript',
-    'scrum',
-    'figma',
-    'react-native',
-    'drupal-8',
-  ];
-  readonly displayedFilters = computed(() =>
-    this.filters.filter(
-      (filter) =>
-        this.selected().includes(filter.id) ||
-        (this.expanded()
-          ? !this.category() || filter.category === this.category()
-          : this.featured.includes(filter.id)),
-    ),
+  readonly groups = categories.map((category) => ({
+    ...category,
+    colour: categoryColours[category.en],
+    filters: this.filters.filter((filter) => filter.category === category.en),
+  }));
+  readonly activeFilters = computed(() =>
+    this.filters.filter((filter) => this.selected().includes(filter.id)),
   );
 
   readonly visible = computed(() =>

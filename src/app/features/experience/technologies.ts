@@ -226,3 +226,15 @@ export const technologies = {
   yarn: { category: 'Tools and infrastructure', en: 'Yarn', nl: 'Yarn' },
 } satisfies Record<string, { category: (typeof categories)[number]['en']; en: string; nl: string }>;
 export type Technology = keyof typeof technologies;
+
+export type Category = (typeof categories)[number]['en'];
+export const categoryColours: Record<Category, string> = {
+  Teamwork: 'light-dark(#984520, #ffae83)',
+  Development: 'light-dark(#195bb0, #8dc3ff)',
+  Libraries: 'light-dark(#6b42ad, #c7a6ff)',
+  'Design and animation': 'light-dark(#a02e6d, #ff9acd)',
+  Styling: 'light-dark(#00736c, #69d7ca)',
+  'APIs and authentication': 'light-dark(#805e00, #f8cc62)',
+  'Testing and accessibility': 'light-dark(#386b23, #a4d988)',
+  'Tools and infrastructure': 'light-dark(#455c76, #afc5de)',
+};

@@ -8,36 +8,41 @@
     {{ i18n.text().experience }}
   </h2>
   <div role="group" [attr.aria-label]="i18n.text().filter">
-    <button appTechnologyBadge [active]="!selected().length" (click)="selected.set([])">
-      {{ i18n.text().all }} ({{ total }})
-    </button>
-    @if (expanded()) {
-    <label
-      >{{ i18n.text().category }}
-      <select [value]="category()" (change)="category.set(group.value)" #group>
-        <option value="">{{i18n.text().all}}</option>
-        @for (option of categories; track option.en) {
-        <option [value]="option.en">{{option[i18n.language()]}}</option>
+    <div class="badges toolbar">
+      <button appTechnologyBadge [active]="!selected().length" (click)="selected.set([])">
+        {{ i18n.text().all }} ({{ total }})
+      </button>
+      @for (filter of activeFilters(); track filter.id) {
+      <button
+        appTechnologyBadge
+        [technology]="filter.id"
+        [active]="true"
+        (click)="toggle(filter.id)"
+      >
+        {{filter[i18n.language()]}} <span aria-hidden="true">×</span>
+      </button>
+      }
+    </div>
+    @for (group of groups; track group.en) {
+    <details>
+      <summary [style.--category]="group.colour">
+        <span>{{group[i18n.language()]}}</span>
+        <small>{{group.filters.length}}</small>
+      </summary>
+      <div class="badges">
+        @for(filter of group.filters; track filter.id) {
+        <button
+          appTechnologyBadge
+          [technology]="filter.id"
+          [active]="selected().includes(filter.id)"
+          (click)="toggle(filter.id)"
+        >
+          {{filter[i18n.language()]}} ({{filter.count}})
+        </button>
         }
-      </select>
-    </label>
-    } @for (filter of displayedFilters(); track filter.id) {
-    <button
-      appTechnologyBadge
-      [active]="selected().includes(filter.id)"
-      (click)="toggle(filter.id)"
-    >
-      {{ filter[i18n.language()] }} ({{ filter.count }})
-    </button>
+      </div>
+    </details>
     }
-    <button
-      type="button"
-      class="expand"
-      [attr.aria-expanded]="expanded()"
-      (click)="expanded.set(!expanded())"
-    >
-      {{ expanded() ? i18n.text().less : i18n.text().more }}
-    </button>
   </div>
   <p role="status">
     @if (visible().length) { {{ i18n.text().count(visible().length,total) }} } @else { {{

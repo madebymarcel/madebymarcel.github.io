@@ -8,11 +8,11 @@ test('card badges and filters narrow the same project list', async ({ page }) =>
   const initial = await cards.count();
   const mika = cards.filter({ hasText: 'Mika' });
   await mika.getByRole('button', { name: 'Orval' }).click();
-  const orval = filters.getByRole('button', { name: /^Orval / });
+  const orval = filters.getByRole('button', { name: 'Orval', exact: true });
   await expect(orval).toHaveAttribute('aria-pressed', 'true');
   await expect(mika).toBeVisible();
   await expect(section.getByText('Gryptic', { exact: true })).toHaveCount(0);
-  await filters.getByRole('button', { name: 'More technologies' }).click();
+  await filters.getByText('Development', { exact: true }).click();
   await filters.getByRole('button', { name: /^Python / }).click();
   await expect(section.getByRole('status')).toContainText('No projects');
   await expect(cards).toHaveCount(0);
@@ -30,7 +30,7 @@ test('switches languages without losing filters and remembers Dutch', async ({ p
   await cards.filter({ hasText: 'Mika' }).getByRole('button', { name: 'Orval' }).click();
   await page.getByRole('button', { name: 'Nederlands' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('financiële AI-assistent');
   await expect(cards.first()).toContainText('mei 2025');
   await page.getByRole('button', { name: 'Alle (11)' }).click();
@@ -48,17 +48,22 @@ test('filters by team practices and keeps selected badges visible', async ({ pag
   await page.goto('/#experience');
   const filters = page.getByRole('group', { name: 'Filter projects by technology' });
   const cards = page.getByRole('article');
+  const teamwork = filters.getByText('Teamwork', { exact: true });
+  await teamwork.click();
   const scrum = filters.getByRole('button', { name: 'Scrum (6)' });
   await scrum.click();
   await expect(cards).toHaveCount(6);
   await scrum.click();
-  await filters.getByRole('button', { name: 'More technologies' }).click();
-  await filters.getByRole('combobox').selectOption({ label: 'Teamwork' });
+  await expect(filters.getByRole('combobox')).toHaveCount(0);
+
   await expect(filters.getByRole('button', { name: /^Python / })).toHaveCount(0);
   const jira = filters.getByRole('button', { name: 'Jira (1)' });
   await jira.click();
-  await filters.getByRole('button', { name: 'Show fewer' }).click();
-  await expect(jira).toHaveAttribute('aria-pressed', 'true');
+  await teamwork.click();
+  await expect(filters.getByRole('button', { name: 'Jira', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText('ByYourSite');
   await cards.getByRole('button', { name: 'More technologies' }).click();

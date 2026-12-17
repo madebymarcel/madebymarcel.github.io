@@ -39,6 +39,7 @@ item.startDate.length === 4 ? 'y' : 'MMM y';
     selected().includes(id)) {
     <button
       appTechnologyBadge
+      [technology]="id"
       [active]="selected().includes(id)"
       (click)="technologyToggled.emit(id)"
     >
