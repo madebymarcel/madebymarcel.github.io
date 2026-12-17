@@ -229,14 +229,14 @@ export type Technology = keyof typeof technologies;
 
 export type Category = (typeof categories)[number]['en'];
 export const categoryColours: Record<Category, string> = {
-  Teamwork: 'light-dark(#984520, #ffae83)',
-  Development: 'light-dark(#195bb0, #8dc3ff)',
-  Libraries: 'light-dark(#6b42ad, #c7a6ff)',
-  'Design and animation': 'light-dark(#a02e6d, #ff9acd)',
-  Styling: 'light-dark(#00736c, #69d7ca)',
-  'APIs and authentication': 'light-dark(#805e00, #f8cc62)',
-  'Testing and accessibility': 'light-dark(#386b23, #a4d988)',
-  'Tools and infrastructure': 'light-dark(#455c76, #afc5de)',
+  Teamwork: 'light-dark(#ac2519, #ff9980)',
+  Development: 'light-dark(#1246bd, #8fbaff)',
+  Libraries: 'light-dark(#7020b1, #cda5ff)',
+  'Design and animation': 'light-dark(#a10762, #ff9bcf)',
+  Styling: 'light-dark(#006077, #60e3f5)',
+  'APIs and authentication': 'light-dark(#785000, #ffd354)',
+  'Testing and accessibility': 'light-dark(#136123, #87eb87)',
+  'Tools and infrastructure': 'light-dark(#44434b, #d2d2db)',
 };
 
 export function groupTechnologies(ids: readonly Technology[], language: 'en' | 'nl') {

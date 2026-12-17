@@ -11,7 +11,7 @@ import { categoryColours, Technology, technologies } from './technologies';
       border: 1px solid color-mix(in srgb, var(--badge) 80%, var(--surface));
       border-radius: 2rem;
       color: var(--badge);
-      background: color-mix(in srgb, var(--badge) 6%, var(--surface));
+      background: color-mix(in srgb, var(--badge) 18%, var(--surface));
       font-size: 0.875rem;
       font-variant-numeric: tabular-nums;
       cursor: pointer;

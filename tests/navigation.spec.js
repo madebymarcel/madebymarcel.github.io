@@ -113,7 +113,7 @@ test('bookmarks are bordered, rounded only on the left and fixed to the lower ri
   expect(bounds.y).toBeGreaterThan(viewport.height / 2);
   await about.click();
   await expect(about).toHaveAttribute('aria-current', 'location');
-  await expect(about).toHaveCSS('background-color', 'rgb(160, 77, 36)');
+  await expect(about).toHaveCSS('background-color', 'rgb(11, 94, 85)');
   const colors = await navigation.evaluate((element) =>
     Array.from(
       element.querySelectorAll('a'),

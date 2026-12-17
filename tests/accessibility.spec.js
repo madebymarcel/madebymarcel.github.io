@@ -42,7 +42,7 @@ for (const colorScheme of ['light', 'dark']) {
     await page.goto('/this-page-is-not-here');
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
     const link = page.getByRole('link', { name: 'Return home' });
-    const accent = colorScheme === 'light' ? 'rgb(160, 77, 36)' : 'rgb(242, 169, 120)';
+    const accent = colorScheme === 'light' ? 'rgb(11, 94, 85)' : 'rgb(192, 255, 238)';
     await expect(link).toHaveCSS('color', accent);
     await page.keyboard.press('Tab');
     await link.focus();
