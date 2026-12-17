@@ -36,7 +36,7 @@ test.describe('Project filters', () => {
     const options = filters.locator('details[open] button');
     const before = await options.allTextContents();
     await filters.getByRole('button', { name: /^React \(/ }).click();
-    expect(await options.count()).toBeLessThan(before.length);
+    await expect.poll(() => options.count()).toBeLessThan(before.length);
     await expect(options.filter({ hasText: /\(0\)/ })).toHaveCount(0);
     const second = filters.getByRole('button', { name: /^Confluence \(/ });
     const count = Number((await second.innerText()).match(/\((\d+)\)/)[1]);
@@ -61,6 +61,10 @@ test.describe('Project filters', () => {
   }) => {
     const cards = page.getByRole('article');
     await cards.getByRole('button', { name: 'React', exact: true }).first().click();
+    await expect(cards.first().getByRole('button', { name: 'React', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     const count = await cards.count();
     await expect(cards.first().getByText('What I did', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Nederlands' }).click();
