@@ -91,6 +91,7 @@ test('bookmark navigation supports browser history', async ({ page }) => {
 test('bookmarks are bordered, rounded only on the left and fixed to the lower right', async ({
   page,
 }) => {
+  test.skip(page.viewportSize().width <= 600, 'Mobile uses a bottom bar');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   const navigation = page.getByRole('navigation', { name: 'Primary' });
@@ -142,4 +143,30 @@ test('unknown direct URL displays a helpful 404 page', async ({ page }) => {
     .click();
   await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeFocused();
   await expect(page).toHaveURL(/\/#about$/);
+});
+
+test('mobile navigation fits one bottom row and leaves the full column for projects', async ({
+  page,
+}) => {
+  await page.goto('/#experience');
+  const navigation = page.getByRole('navigation');
+  for (const width of [390, 320, 600]) {
+    await page.setViewportSize({ width, height: 844 });
+    const bar = await navigation.boundingBox();
+    expect(bar.y + bar.height).toBeCloseTo(844, 0);
+    const section = await page.locator('#experience').boundingBox();
+    expect(section.x * 2 + section.width).toBeCloseTo(width, 0);
+    for (const language of ['Nederlands', 'English']) {
+      const tabs = navigation.locator('.bookmark');
+      await expect(tabs).toHaveCount(5);
+      for (const tab of await tabs.all()) {
+        await expect(tab).toBeInViewport({ ratio: 1 });
+        const bounds = await tab.boundingBox();
+        expect(bounds.y).toBeCloseTo(bar.y + 8, 0);
+        expect(bounds.height).toBeGreaterThanOrEqual(44);
+        expect(bounds.width).toBeGreaterThanOrEqual(44);
+      }
+      await navigation.getByRole('button', { name: language }).click();
+    }
+  }
 });

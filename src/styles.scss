@@ -173,7 +173,13 @@ a {
 
 @media (max-width: 600px) {
   :root {
-    --bookmark-width: 8rem;
+    --bookmark-width: 0px;
+    --bottom-bar-height: calc(3.75rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--bottom-bar-height);
+  }
+
+  .site-content {
+    padding-bottom: var(--bottom-bar-height);
   }
 }
 
