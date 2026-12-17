@@ -2,9 +2,6 @@ import { expect, test } from '@playwright/test';
 
 const routes = [
   ['/', 'Made by Marcel'],
-  ['/#about', 'Made by Marcel'],
-  ['/#experience', 'Made by Marcel'],
-  ['/#contact', 'Made by Marcel'],
   ['/about/', 'Made by Marcel'],
   ['/experience/', 'Made by Marcel'],
   ['/contact/', 'Made by Marcel'],
@@ -18,11 +15,14 @@ test('all prerendered routes load directly without browser errors', async ({ pag
   for (const [path, heading] of routes) {
     await test.step(path, async () => {
       const response = await page.goto(path, { waitUntil: 'commit' });
-      if (response) expect(response.ok()).toBe(true);
-      else expect(path).toContain('#');
+      expect(response?.ok()).toBe(true);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
       if (['/about/', '/experience/', '/contact/'].includes(path)) {
-        await expect(page).toHaveURL(new RegExp(`/#${path.split('/')[1]}$`));
+        const section = path.split('/')[1];
+        await expect(page).toHaveURL(new RegExp(`/#${section}$`));
+        await expect(
+          page.locator('#' + section).getByRole('heading', { level: 2 }),
+        ).toBeInViewport();
       }
       await expect(page.getByRole('main')).toBeVisible();
       await expect(page).toHaveTitle(/Made by Marcel/);

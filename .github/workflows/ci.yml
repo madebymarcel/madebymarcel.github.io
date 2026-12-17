@@ -57,12 +57,12 @@ jobs:
             exit 1
           fi
           echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
-      - name: Run browser smoke tests
+      - name: Run core checks (desktop Chromium and mobile WebKit)
         if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         env:
           PLAYWRIGHT_PREBUILT: '1'
         run: npm run test:e2e
-      - name: Run full browser regression
+      - name: Run core and extended checks across all five browser profiles
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           PLAYWRIGHT_PREBUILT: '1'

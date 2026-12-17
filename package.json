@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:unit": "ng test --watch=false",
-    "test:e2e": "playwright test --project=desktop-chromium --project=mobile-webkit",
+    "test:e2e": "playwright test --grep-invert @extended --project=desktop-chromium --project=mobile-webkit",
     "lighthouse": "lhci autorun",
     "test:e2e:full": "playwright test"
   },
