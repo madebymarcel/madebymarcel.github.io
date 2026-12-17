@@ -72,3 +72,10 @@ summary:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+
+details .badges {
+  align-content: flex-start;
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}

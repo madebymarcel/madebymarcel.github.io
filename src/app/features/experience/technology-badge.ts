@@ -19,14 +19,6 @@ import { categoryColours, Technology, technologies } from './technologies';
       overflow-wrap: anywhere;
     }
 
-    :host(:disabled) {
-      background: transparent;
-      color: var(--muted);
-      border-color: var(--border);
-      cursor: not-allowed;
-      opacity: 1;
-    }
-
     :host(:enabled:hover) {
       border-color: currentColor;
       text-decoration: underline;

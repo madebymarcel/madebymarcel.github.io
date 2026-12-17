@@ -13,7 +13,7 @@ test('card badges and filters narrow the same project list', async ({ page }) =>
   await expect(mika).toBeVisible();
   await expect(section.getByText('Gryptic', { exact: true })).toHaveCount(0);
   await filters.getByText('Development', { exact: true }).click();
-  await expect(filters.getByRole('button', { name: 'Python (0)' })).toBeDisabled();
+  await expect(filters.locator('[data-tech=python]')).toHaveCount(0);
   await expect(cards).toHaveCount(1);
   await orval.click();
   await filters.getByRole('button', { name: 'Python (1)' }).click();
@@ -70,7 +70,9 @@ test('filters by team practices and keeps selected badges visible', async ({ pag
   await expect(cards.getByRole('button', { name: 'Google Analytics' })).toBeVisible();
 });
 
-test('Confluence narrows badge counts without reordering or hiding options', async ({ page }) => {
+test('Confluence removes unavailable badges and preserves the order of matches', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#experience');
   const filters = page.getByRole('group', { name: 'Filter projects by technology' });
@@ -87,8 +89,10 @@ test('Confluence narrows badge counts without reordering or hiding options', asy
   await expect(page.getByRole('article')).toHaveCount(4);
   await expect(badge('React (4)')).toBeEnabled();
   await expect(badge('Scrum (4)')).toBeEnabled();
-  await expect(badge('Drupal 8 (0)')).toBeDisabled();
-  expect(await labels()).toEqual(order);
+  await expect(filters.locator('[data-tech=drupal-8]')).toHaveCount(0);
+  const remaining = await labels();
+  expect(remaining).toEqual(order.filter((label) => remaining.includes(label)));
+  await expect(filters.locator('details button').filter({ hasText: /\(0\)/ })).toHaveCount(0);
   await badge('Orval (1)').click();
   await expect(page.getByRole('article')).toHaveCount(1);
   await expect(badge('Confluence (1)')).toHaveAttribute('aria-pressed', 'true');
@@ -136,4 +140,43 @@ test('project badges follow the localised filter groups and alphabetical order',
       );
     }
   }
+});
+
+test('badges pop before wrapped matches slide in, and reset interrupts the animation', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#experience');
+  const panel = page.getByRole('group', { name: 'Filter projects by technology' });
+  await panel.getByText('Teamwork', { exact: true }).click();
+  await panel.getByText('Development', { exact: true }).click();
+  const phases = await panel.evaluate(async (root) => {
+    const button = (id) => root.querySelector('[data-tech="' + id + '"]');
+    const original = new Map(
+      Array.from(root.querySelectorAll('details[open] button'), (b) => [b, b.offsetTop]),
+    );
+    button('confluence').click();
+    const exit = button('python').getAnimations()[0];
+    const fading = exit.effect.getKeyframes().at(-1).opacity;
+    for (const animation of root.getAnimations({ subtree: true })) animation.finish();
+    await new Promise((resolve) =>
+      globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
+    );
+    const wrapped = Array.from(original).filter(([b, y]) => b.isConnected && b.offsetTop < y);
+    const fromRight = wrapped.some(([b]) =>
+      b
+        .getAnimations()
+        .some(
+          (animation) =>
+            animation.effect.getKeyframes()[0].transform?.startsWith('translateX(') &&
+            !animation.effect.getKeyframes()[0].transform.includes('-'),
+        ),
+    );
+    button('slack').click();
+    root.querySelector('.toolbar button').click();
+    return { fading: Number(fading), fromRight };
+  });
+  expect(phases).toEqual({ fading: 0, fromRight: true });
+  await expect(panel.getByRole('button', { name: 'Python (1)' })).toBeEnabled();
+  await expect(page.getByRole('article')).toHaveCount(11);
 });
