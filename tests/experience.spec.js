@@ -98,3 +98,42 @@ test('Confluence narrows badge counts without reordering or hiding options', asy
   await expect(badge('Drupal 8 (1)')).toBeEnabled();
   await expect(badge('React (7)')).toBeEnabled();
 });
+
+test('project badges follow the localised filter groups and alphabetical order', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#experience');
+  const section = page.locator('#experience');
+  const card = section.getByRole('article').filter({ hasText: 'Gryptic' });
+  await card.getByRole('button', { name: 'More technologies' }).click();
+  for (const lang of ['en', 'nl']) {
+    if (lang === 'nl') await page.getByRole('button', { name: 'Nederlands' }).click();
+    const collator = new Intl.Collator(lang, { sensitivity: 'base', numeric: true });
+    const collect = (groups) =>
+      groups.evaluateAll((elements) =>
+        elements.map((group) => ({
+          name: group.querySelector('summary span, strong').textContent.trim(),
+          badges: Array.from(group.querySelectorAll('button'), (button) =>
+            button.textContent.trim().replace(/\s*\(\d+\)$/, ''),
+          ),
+        })),
+      );
+    const filters = await collect(section.locator('details'));
+    const stack = await collect(card.locator('.category'));
+    expect(stack.length).toBeGreaterThan(1);
+    expect(stack.map((group) => group.name)).toEqual(
+      filters
+        .map((group) => group.name)
+        .filter((name) => stack.some((group) => group.name === name)),
+    );
+    for (const group of [...filters, ...stack]) {
+      expect(group.badges).toEqual([...group.badges].sort(collator.compare));
+    }
+    for (const group of stack) {
+      expect(filters.find((filter) => filter.name === group.name).badges).toEqual(
+        expect.arrayContaining(group.badges),
+      );
+    }
+  }
+});

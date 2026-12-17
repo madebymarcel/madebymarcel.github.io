@@ -34,18 +34,24 @@ item.startDate.length === 4 ? 'y' : 'MMM y';
     <p>{{ copy.result }}</p>
   </div>
   }
-  <div role="group" [attr.aria-label]="i18n.text().badge">
-    @for (id of item.technologies; track id) { @if (expanded() || $index < 6 ||
-    selected().includes(id)) {
-    <button
-      appTechnologyBadge
-      [technology]="id"
-      [active]="selected().includes(id)"
-      (click)="technologyToggled.emit(id)"
-    >
-      {{ technologies[id][lang] }}
-    </button>
-    }} @if (item.technologies.length > 6) {
+  <div class="stack" role="group" [attr.aria-label]="i18n.text().badge">
+    @for (group of groups(); track group.en) {
+    <div class="category" role="group" [attr.aria-label]="group[lang]">
+      <strong [style.--category]="group.colour">{{group[lang]}}</strong>
+      <div class="badges">
+        @for (badge of group.filters; track badge.id) {
+        <button
+          appTechnologyBadge
+          [technology]="badge.id"
+          [active]="selected().includes(badge.id)"
+          (click)="technologyToggled.emit(badge.id)"
+        >
+          {{ badge[lang] }}
+        </button>
+        }
+      </div>
+    </div>
+    } @if (item.technologies.length > 6) {
     <button
       class="expand"
       type="button"

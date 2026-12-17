@@ -23,7 +23,7 @@
       </button>
       }
     </div>
-    @for (group of groups; track group.en) {
+    @for (group of groups(); track group.en) {
     <details>
       <summary [style.--category]="group.colour">
         <span>{{group[i18n.language()]}}</span>

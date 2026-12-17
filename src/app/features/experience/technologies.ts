@@ -238,3 +238,17 @@ export const categoryColours: Record<Category, string> = {
   'Testing and accessibility': 'light-dark(#386b23, #a4d988)',
   'Tools and infrastructure': 'light-dark(#455c76, #afc5de)',
 };
+
+export function groupTechnologies(ids: readonly Technology[], language: 'en' | 'nl') {
+  const collator = new Intl.Collator(language, { sensitivity: 'base', numeric: true });
+  const sorted = ids
+    .map((id) => ({ id, ...technologies[id] }))
+    .sort((a, b) => collator.compare(a[language], b[language]));
+  return categories
+    .map((category) => ({
+      ...category,
+      colour: categoryColours[category.en],
+      filters: sorted.filter((item) => item.category === category.en),
+    }))
+    .filter((group) => group.filters.length > 0);
+}

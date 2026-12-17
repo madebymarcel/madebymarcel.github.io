@@ -9,7 +9,7 @@ article {
 }
 
 .meta,
-[role='group'] {
+.badges {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -42,7 +42,24 @@ li + li {
 li::marker {
   color: var(--accent);
 }
+
+.stack {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.category strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--category);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
 .expand {
+  justify-self: start;
+  padding-inline: 0;
+
   background: none;
   border: none;
   cursor: pointer;
