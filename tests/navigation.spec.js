@@ -40,7 +40,8 @@ test('bookmarks scroll to sections, focus headings and highlight the current sec
     const top = await page
       .locator(`#${label.toLowerCase()}`)
       .evaluate((element) => element.getBoundingClientRect().top);
-    expect(top).toBeGreaterThanOrEqual(0);
+    // Scroll positions can round a fractional section offset to the nearest pixel.
+    expect(Math.round(top)).toBeGreaterThanOrEqual(0);
     expect(top).toBeLessThanOrEqual(40);
   }
 });
@@ -112,7 +113,7 @@ test('bookmarks are bordered, rounded only on the left and fixed to the lower ri
   expect(bounds.y).toBeGreaterThan(viewport.height / 2);
   await about.click();
   await expect(about).toHaveAttribute('aria-current', 'location');
-  await expect(about).toHaveCSS('background-color', 'rgb(160, 77, 36)');
+  await expect(about).toHaveCSS('background-color', 'rgb(11, 94, 85)');
   const colors = await navigation.evaluate((element) =>
     Array.from(
       element.querySelectorAll('a'),

@@ -1,0 +1,81 @@
+section {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+[role='status'] {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.badges {
+  padding-block: 0.5rem 1rem;
+}
+details {
+  border-block-start: 1px solid var(--border);
+}
+details:last-child {
+  border-block-end: 1px solid var(--border);
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-block: 0.8rem;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: '';
+  flex: none;
+  width: 0.65rem;
+  height: 0.65rem;
+  background: var(--category);
+  border-radius: 50%;
+}
+summary small {
+  margin-inline-start: auto;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+summary::after {
+  content: '';
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  margin-inline: 0.25rem;
+  transform: rotate(45deg);
+}
+details[open] summary::after {
+  transform: rotate(225deg);
+}
+summary:hover,
+details[open] summary {
+  color: var(--category);
+}
+summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+details .badges {
+  align-content: flex-start;
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}

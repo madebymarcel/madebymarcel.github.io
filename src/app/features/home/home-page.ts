@@ -1,3 +1,4 @@
+import { LanguageService } from '../../core/language.service';
 import {
   afterNextRender,
   Component,
@@ -21,6 +22,8 @@ import { ContactPage } from '../contact/contact-page';
   styleUrl: './home-page.scss',
 })
 export class HomePage {
+  protected readonly i18n = inject(LanguageService);
+
   protected readonly letters = wordmarkLetters;
   private readonly wordmark = viewChild.required<ElementRef<HTMLElement>>('wordmark');
   private readonly scroll = inject(HomeScroll);

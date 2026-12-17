@@ -1,0 +1,61 @@
+<section
+  id="experience"
+  class="content-page one-page-section"
+  data-page-section
+  aria-labelledby="experience-heading"
+>
+  <h2 id="experience-heading" class="section-heading" tabindex="-1">
+    {{ i18n.text().experience }}
+  </h2>
+  <div #panel role="group" [attr.aria-label]="i18n.text().filter">
+    <div class="badges toolbar">
+      <button appTechnologyBadge [active]="!selected().length" (click)="applyFilters([])">
+        {{ i18n.text().all }} ({{ total }})
+      </button>
+      @for (filter of activeFilters(); track filter.id) {
+      <button
+        appTechnologyBadge
+        [technology]="filter.id"
+        [active]="true"
+        (click)="toggle(filter.id)"
+      >
+        {{filter[i18n.language()]}} <span aria-hidden="true">×</span>
+      </button>
+      }
+    </div>
+    @for (group of groups(); track group.en) {
+    <details [hidden]="!group.filters.length">
+      <summary [style.--category]="group.colour">
+        <span>{{group[i18n.language()]}}</span>
+        <small>{{group.filters.length}}</small>
+      </summary>
+      <div class="badges">
+        @for(filter of group.filters; track filter.id) {
+        <button
+          appTechnologyBadge
+          [technology]="filter.id"
+          [active]="selected().includes(filter.id)"
+          [attr.data-tech]="filter.id"
+          [inert]="!counts().has(filter.id)"
+          (click)="toggle(filter.id)"
+        >
+          {{filter[i18n.language()]}} ({{counts().get(filter.id) ??
+          displayedCounts().get(filter.id)}})
+        </button>
+        }
+      </div>
+    </details>
+    }
+  </div>
+  <p role="status">
+    @if (visible().length) { {{ i18n.text().count(visible().length,total) }} } @else { {{
+    i18n.text().empty }} }
+  </p>
+  @for (project of visible(); track project) {
+  <app-experience-card
+    [project]="project"
+    [selected]="selected()"
+    (technologyToggled)="toggle($event)"
+  />
+  }
+</section>

@@ -78,6 +78,10 @@
   outline-color: var(--on-accent);
 }
 
+.language {
+  cursor: pointer;
+  font-size: 0.875rem;
+}
 .theme-toggle {
   justify-self: end;
   justify-content: center;

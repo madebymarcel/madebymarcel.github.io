@@ -1,0 +1,65 @@
+@let item = project(); @let lang = i18n.language(); @let copy = item[lang]; @let format =
+item.startDate.length === 4 ? 'y' : 'MMM y';
+<article>
+  <div class="heading">
+    <p class="meta">
+      <strong>{{ item.company }}</strong>
+      <span>
+        <time [attr.datetime]="item.startDate"
+          >{{ item.startDate | date: format : undefined : lang }}</time
+        >
+        @if (item.endDate) { –
+        <time [attr.datetime]="item.endDate"
+          >{{ item.endDate | date: format : undefined : lang }}</time
+        >
+        }
+      </span>
+      @if (copy.periodNote) { <span>{{ copy.periodNote }}</span> }
+    </p>
+    <h3>{{ copy.project }}</h3>
+    <p class="role">{{ copy.role }}</p>
+  </div>
+  <p>{{ copy.description }}</p>
+  <div>
+    <strong>{{ i18n.text().tasks }}</strong>
+    <ul>
+      @for (task of copy.responsibilities; track task) {
+      <li>{{ task }}</li>
+      }
+    </ul>
+  </div>
+  @if (copy.result) {
+  <div>
+    <strong>{{ i18n.text().result }}</strong>
+    <p>{{ copy.result }}</p>
+  </div>
+  }
+  <div class="stack" role="group" [attr.aria-label]="i18n.text().badge">
+    @for (group of groups(); track group.en) {
+    <div class="category" role="group" [attr.aria-label]="group[lang]">
+      <strong [style.--category]="group.colour">{{group[lang]}}</strong>
+      <div class="badges">
+        @for (badge of group.filters; track badge.id) {
+        <button
+          appTechnologyBadge
+          [technology]="badge.id"
+          [active]="selected().includes(badge.id)"
+          (click)="technologyToggled.emit(badge.id)"
+        >
+          {{ badge[lang] }}
+        </button>
+        }
+      </div>
+    </div>
+    } @if (item.technologies.length > 6) {
+    <button
+      class="expand"
+      type="button"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      {{expanded() ? i18n.text().less : i18n.text().more}}
+    </button>
+    }
+  </div>
+</article>

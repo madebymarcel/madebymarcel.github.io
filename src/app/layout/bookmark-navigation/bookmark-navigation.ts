@@ -1,3 +1,4 @@
+import { LanguageService } from '../../core/language.service';
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -15,6 +16,8 @@ import { HomeScroll } from '../../core/navigation/home-scroll.service';
   },
 })
 export class BookmarkNavigation {
+  protected readonly i18n = inject(LanguageService);
+
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   protected readonly theme = inject(ThemeService);
@@ -26,9 +29,9 @@ export class BookmarkNavigation {
     return progress * progress * (3 - 2 * progress);
   });
   protected readonly bookmarks = [
-    { id: 'about', label: 'About' },
-    { id: 'experience', label: 'Experience' },
-    { id: 'contact', label: 'Contact' },
+    { id: 'about' },
+    { id: 'experience' },
+    { id: 'contact' },
   ] as const;
 
   protected revisitSection(event: MouseEvent, id: string): void {

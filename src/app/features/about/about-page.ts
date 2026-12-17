@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { LanguageService } from '../../core/language.service';
+import { inject, Component } from '@angular/core';
 
 @Component({
   selector: 'app-about-section',
@@ -9,8 +10,10 @@ import { Component } from '@angular/core';
       data-page-section
       aria-labelledby="about-heading"
     >
-      <h2 id="about-heading" class="section-heading" tabindex="-1">About</h2>
+      <h2 id="about-heading" class="section-heading" tabindex="-1">{{ i18n.text().about }}</h2>
     </section>
   `,
 })
-export class AboutPage {}
+export class AboutPage {
+  protected readonly i18n = inject(LanguageService);
+}
