@@ -21,10 +21,10 @@ export class ExperiencePage {
     .map((id) => ({
       id,
       ...technologies[id],
-      count: projects.filter((project) => project.technologies.includes(id)).length,
+      total: projects.filter((project) => project.technologies.includes(id)).length,
     }))
-    .filter((filter) => filter.count > 0)
-    .sort((a, b) => b.count - a.count);
+    .filter((filter) => filter.total > 0)
+    .sort((a, b) => b.total - a.total);
 
   readonly groups = categories.map((category) => ({
     ...category,
@@ -39,7 +39,20 @@ export class ExperiencePage {
     projects.filter((project) => this.selected().every((id) => project.technologies.includes(id))),
   );
 
+  // Keep the original badge order while counts follow the current intersection.
+  readonly counts = computed(() => {
+    const counts = new Map<Technology, number>();
+    for (const project of this.visible()) {
+      for (const id of project.technologies) {
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+    }
+    return counts;
+  });
+
   toggle(id: Technology): void {
+    if (!this.selected().includes(id) && !this.counts().has(id)) return;
+
     this.selected.update((ids) =>
       ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id],
     );

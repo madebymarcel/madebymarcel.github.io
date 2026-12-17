@@ -13,12 +13,21 @@ import { categoryColours, Technology, technologies } from './technologies';
       color: var(--badge);
       background: color-mix(in srgb, var(--badge) 6%, var(--surface));
       font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
       cursor: pointer;
       max-width: 100%;
       overflow-wrap: anywhere;
     }
 
-    :host(:hover) {
+    :host(:disabled) {
+      background: transparent;
+      color: var(--muted);
+      border-color: var(--border);
+      cursor: not-allowed;
+      opacity: 1;
+    }
+
+    :host(:enabled:hover) {
       border-color: currentColor;
       text-decoration: underline;
       text-underline-offset: 0.2em;

@@ -13,10 +13,10 @@ test('card badges and filters narrow the same project list', async ({ page }) =>
   await expect(mika).toBeVisible();
   await expect(section.getByText('Gryptic', { exact: true })).toHaveCount(0);
   await filters.getByText('Development', { exact: true }).click();
-  await filters.getByRole('button', { name: /^Python / }).click();
-  await expect(section.getByRole('status')).toContainText('No projects');
-  await expect(cards).toHaveCount(0);
+  await expect(filters.getByRole('button', { name: 'Python (0)' })).toBeDisabled();
+  await expect(cards).toHaveCount(1);
   await orval.click();
+  await filters.getByRole('button', { name: 'Python (1)' }).click();
   await expect(section.getByText('Gryptic', { exact: true })).toBeVisible();
   await filters.getByRole('button', { name: /^All / }).click();
   await expect(cards).toHaveCount(initial);
@@ -68,4 +68,33 @@ test('filters by team practices and keeps selected badges visible', async ({ pag
   await expect(cards).toContainText('ByYourSite');
   await cards.getByRole('button', { name: 'More technologies' }).click();
   await expect(cards.getByRole('button', { name: 'Google Analytics' })).toBeVisible();
+});
+
+test('Confluence narrows badge counts without reordering or hiding options', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#experience');
+  const filters = page.getByRole('group', { name: 'Filter projects by technology' });
+  for (const name of ['Teamwork', 'Development', 'APIs and authentication']) {
+    await filters.getByText(name, { exact: true }).click();
+  }
+  const options = filters.locator('details button');
+  const labels = async () =>
+    (await options.allTextContents()).map((label) => label.trim().replace(/\s*\(\d+\)$/, ''));
+  const order = await labels();
+  const badge = (name) => filters.getByRole('button', { name, exact: true });
+  await expect(badge('React (7)')).toBeEnabled();
+  await badge('Confluence (4)').click();
+  await expect(page.getByRole('article')).toHaveCount(4);
+  await expect(badge('React (4)')).toBeEnabled();
+  await expect(badge('Scrum (4)')).toBeEnabled();
+  await expect(badge('Drupal 8 (0)')).toBeDisabled();
+  expect(await labels()).toEqual(order);
+  await badge('Orval (1)').click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(badge('Confluence (1)')).toHaveAttribute('aria-pressed', 'true');
+  await badge('Orval (1)').click();
+  await expect(badge('React (4)')).toBeEnabled();
+  await badge('All (11)').click();
+  await expect(badge('Drupal 8 (1)')).toBeEnabled();
+  await expect(badge('React (7)')).toBeEnabled();
 });

@@ -35,9 +35,10 @@
           appTechnologyBadge
           [technology]="filter.id"
           [active]="selected().includes(filter.id)"
+          [disabled]="!counts().has(filter.id)"
           (click)="toggle(filter.id)"
         >
-          {{filter[i18n.language()]}} ({{filter.count}})
+          {{filter[i18n.language()]}} ({{counts().get(filter.id) ?? 0}})
         </button>
         }
       </div>
