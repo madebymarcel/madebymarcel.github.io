@@ -1,5 +1,13 @@
 import type { Technology } from './technologies';
 
+// Run categories in parallel, with a bounded wave within each category.
+const popDuration = 300;
+const slideDuration = 280;
+
+function stagger(index: number, count: number) {
+  return index * Math.min(45, 320 / Math.max(1, count - 1));
+}
+
 // Positions are relative to each flex container, so movement in the toolbar
 // or a preceding category doesn't look like a badge changing rows.
 function layout(root: HTMLElement) {
@@ -24,30 +32,57 @@ export class BadgeMotion {
     this.running.clear();
   }
 
-  private play(element: HTMLElement, frames: Keyframe[], duration: number) {
-    const animation = element.animate(frames, { duration, easing: 'cubic-bezier(.22,.75,.25,1)' });
+  private play(
+    element: HTMLElement,
+    frames: Keyframe[],
+    duration: number,
+    options: KeyframeAnimationOptions = {},
+  ) {
+    const animation = element.animate(frames, {
+      duration,
+      easing: 'cubic-bezier(.22,.75,.25,1)',
+      ...options,
+    });
     this.running.add(animation);
-    animation.onfinish = () => this.running.delete(animation);
+    // Completed exits must stay hidden (and cancellable) until the last badge leaves.
+    if (options.fill !== 'both') animation.onfinish = () => this.running.delete(animation);
     return animation;
   }
 
   pop(root: HTMLElement, remaining: ReadonlyMap<Technology, number>, finish: () => void): boolean {
-    const buttons = root.querySelectorAll<HTMLButtonElement>('details[open] button[data-tech]');
     let last: Animation | undefined;
-    for (const button of buttons) {
-      if (remaining.has(button.dataset['tech'] as Technology)) continue;
-      last = this.play(
-        button,
-        [
-          { transform: 'scale(1)', opacity: 1 },
-          { transform: 'scale(1.06)', opacity: 1, offset: 0.35 },
-          { transform: 'scale(.25)', opacity: 0 },
-        ],
-        130,
-      );
+    let longest = -1;
+    for (const row of root.querySelectorAll('details[open] .badges')) {
+      const leaving = Array.from(
+        row.querySelectorAll<HTMLButtonElement>('button[data-tech]'),
+      ).filter((button) => !remaining.has(button.dataset['tech'] as Technology));
+      for (const [index, button] of leaving.entries()) {
+        const delay = stagger(index, leaving.length);
+        const animation = this.play(
+          button,
+          [
+            { transform: 'scale(1)', opacity: 1 },
+            { transform: 'scale(1.07)', opacity: 1, offset: 0.32 },
+            { transform: 'scale(.25)', opacity: 0 },
+          ],
+          popDuration,
+          { delay, fill: 'both', easing: 'ease-in-out' },
+        );
+        if (delay >= longest) {
+          longest = delay;
+          last = animation;
+        }
+      }
     }
     if (!last) return false;
-    last.addEventListener('finish', finish, { once: true });
+    last.addEventListener(
+      'finish',
+      () => {
+        this.cancel();
+        finish();
+      },
+      { once: true },
+    );
     return true;
   }
 
@@ -59,9 +94,15 @@ export class BadgeMotion {
       const previous = before.find((group) => group.row === row);
       if (!previous || !height) continue;
       if (previous.height !== height) {
-        this.play(row, [{ height: previous.height + 'px' }, { height: height + 'px' }], 230);
+        this.play(
+          row,
+          [{ height: previous.height + 'px' }, { height: height + 'px' }],
+          slideDuration,
+        );
       }
       // Move wrapped neighbours as a block so they enter in reading order.
+      const entering = [...buttons.keys()].filter((button) => !previous.buttons.has(button));
+      let enterIndex = 0;
       const shifts = new Map<number, number>();
       for (const [button, { x, y }] of buttons) {
         const old = previous.buttons.get(button);
@@ -69,10 +110,16 @@ export class BadgeMotion {
           this.play(
             button,
             [
-              { opacity: 0, transform: 'scale(.8)' },
-              { opacity: 1, transform: 'none' },
+              { opacity: 0, transform: 'scale(.25)' },
+              { opacity: 1, transform: 'scale(1.07)', offset: 0.68 },
+              { opacity: 1, transform: 'scale(1)' },
             ],
-            230,
+            popDuration,
+            {
+              delay: stagger(enterIndex++, entering.length),
+              fill: 'backwards',
+              easing: 'ease-out',
+            },
           );
           continue;
         }
@@ -85,7 +132,7 @@ export class BadgeMotion {
           this.play(
             button,
             [{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }],
-            230,
+            slideDuration,
           );
       }
     }

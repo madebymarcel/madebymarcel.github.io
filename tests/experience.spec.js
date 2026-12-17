@@ -180,3 +180,37 @@ test('badges pop before wrapped matches slide in, and reset interrupts the anima
   await expect(panel.getByRole('button', { name: 'Python (1)' })).toBeEnabled();
   await expect(page.getByRole('article')).toHaveCount(11);
 });
+
+test('badges leave and return in reading order within each open category', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#experience');
+  const panel = page.getByRole('group', { name: 'Filter projects by technology' });
+  await panel.getByText('Teamwork', { exact: true }).click();
+  await panel.getByText('Development', { exact: true }).click();
+  const waves = await panel.evaluate(async (root) => {
+    const timings = () =>
+      Array.from(root.querySelectorAll('details[open]'), (group) =>
+        Array.from(group.querySelectorAll('button')).flatMap((button) =>
+          button
+            .getAnimations()
+            .filter((animation) => animation.effect.getKeyframes()[0].opacity !== undefined)
+            .map((animation) => animation.effect.getTiming().delay),
+        ),
+      );
+    root.querySelector('[data-tech="confluence"]').click();
+    const exit = timings();
+    await Promise.all(root.getAnimations({ subtree: true }).map((animation) => animation.finished));
+    await new Promise((resolve) =>
+      globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
+    );
+    root.querySelector('.toolbar button').click();
+    return { exit, enter: timings() };
+  });
+  expect(waves.enter).toEqual(waves.exit);
+  for (const delays of waves.exit) {
+    expect(delays.length).toBeGreaterThan(1);
+    expect(delays[0]).toBe(0);
+    expect(delays.at(-1)).toBeLessThanOrEqual(321);
+    expect(delays.slice(1).every((delay, index) => delay > delays[index])).toBe(true);
+  }
+});
