@@ -84,17 +84,9 @@ export class ExperiencePage {
       this.outgoing.set(null);
       return;
     }
-    const settle = () => {
-      if (this.selected() !== next) return;
-      this.motion.reflow(root, () => {
-        this.outgoing.set(null);
-        this.changeDetector.detectChanges();
-      });
-    };
-    if (this.motion.pop(root, this.counts(), settle)) {
-      this.outgoing.set(before);
-    } else {
-      settle();
-    }
+    this.motion.transition(root, this.counts(), (keepExits) => {
+      this.outgoing.set(keepExits ? before : null);
+      this.changeDetector.detectChanges();
+    });
   }
 }

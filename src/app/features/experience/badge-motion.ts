@@ -2,7 +2,8 @@ import type { Technology } from './technologies';
 
 // Run categories in parallel, with a bounded wave within each category.
 const popDuration = 300;
-const slideDuration = 280;
+const slideDuration = 340;
+const overlap = popDuration / 2;
 
 function stagger(index: number, count: number) {
   return index * Math.min(45, 320 / Math.max(1, count - 1));
@@ -18,7 +19,15 @@ function layout(root: HTMLElement) {
     buttons: new Map(
       Array.from(
         row.querySelectorAll('button'),
-        (button) => [button, { x: button.offsetLeft, y: button.offsetTop }] as const,
+        (button) =>
+          [
+            button,
+            {
+              x: button.offsetLeft,
+              y: button.offsetTop,
+              width: button.getBoundingClientRect().width,
+            },
+          ] as const,
       ),
     ),
   }));
@@ -49,64 +58,87 @@ export class BadgeMotion {
     return animation;
   }
 
-  pop(root: HTMLElement, remaining: ReadonlyMap<Technology, number>, finish: () => void): boolean {
+  transition(
+    root: HTMLElement,
+    remaining: ReadonlyMap<Technology, number>,
+    render: (keepExits: boolean) => void,
+  ): void {
+    const before = layout(root);
+    const delays = new Map<HTMLButtonElement, number>();
+    const exits: Animation[] = [];
     let last: Animation | undefined;
     let longest = -1;
-    for (const row of root.querySelectorAll('details[open] .badges')) {
-      const leaving = Array.from(
-        row.querySelectorAll<HTMLButtonElement>('button[data-tech]'),
-      ).filter((button) => !remaining.has(button.dataset['tech'] as Technology));
+    for (const { buttons, height } of before) {
+      if (!height) continue;
+      const leaving = [...buttons.keys()].filter(
+        (button) => !remaining.has(button.dataset['tech'] as Technology),
+      );
       for (const [index, button] of leaving.entries()) {
         const delay = stagger(index, leaving.length);
+        delays.set(button, delay);
+        // Keep the exit visible at its old position while flex lays out the matches.
+        const { x, y, width } = buttons.get(button)!;
+        const pin = { position: 'absolute', left: x + 'px', top: y + 'px', width: width + 'px' };
         const animation = this.play(
           button,
           [
-            { transform: 'scale(1)', opacity: 1 },
-            { transform: 'scale(1.07)', opacity: 1, offset: 0.32 },
-            { transform: 'scale(.25)', opacity: 0 },
+            { ...pin, transform: 'scale(1)', opacity: 1 },
+            { ...pin, transform: 'scale(1.07)', opacity: 1, offset: 0.32 },
+            { ...pin, transform: 'scale(.25)', opacity: 0 },
           ],
           popDuration,
           { delay, fill: 'both', easing: 'ease-in-out' },
         );
+        exits.push(animation);
         if (delay >= longest) {
           longest = delay;
           last = animation;
         }
       }
     }
-    if (!last) return false;
-    last.addEventListener(
+    render(!!last);
+    last?.addEventListener(
       'finish',
       () => {
-        this.cancel();
-        finish();
+        if (!this.running.has(last)) return;
+        render(false);
+        for (const exit of exits) {
+          exit.cancel();
+          this.running.delete(exit);
+        }
       },
       { once: true },
     );
-    return true;
-  }
 
-  reflow(root: HTMLElement, render: () => void): void {
-    const before = layout(root);
-    render();
-    const after = layout(root);
-    for (const { row, buttons, width, height } of after) {
+    for (const { row, buttons, width, height } of layout(root)) {
       const previous = before.find((group) => group.row === row);
       if (!previous || !height) continue;
+      const entering = [...buttons.keys()].filter((button) => !previous.buttons.has(button));
+      const shrinking = !entering.length;
+      const changes = shrinking ? [...buttons.keys()].filter((b) => delays.has(b)) : entering;
+      const wave = stagger(Math.max(0, changes.length - 1), changes.length);
+      const lead = shrinking ? overlap : 0;
       if (previous.height !== height) {
         this.play(
           row,
           [{ height: previous.height + 'px' }, { height: height + 'px' }],
-          slideDuration,
+          slideDuration + wave,
+          { delay: lead, fill: 'backwards', easing: 'ease-in-out' },
         );
       }
-      // Move wrapped neighbours as a block so they enter in reading order.
-      const entering = [...buttons.keys()].filter((button) => !previous.buttons.has(button));
+      // Each match follows the latest gap before it in reading order.
+      // Keep wrapped neighbours together as they enter the destination row.
+      let delay = 0;
       let enterIndex = 0;
-      const shifts = new Map<number, number>();
+      const shifts = new Map<number, { dx: number; delay: number }>();
       for (const [button, { x, y }] of buttons) {
+        if (delays.has(button)) {
+          delay = delays.get(button)!;
+          continue;
+        }
         const old = previous.buttons.get(button);
         if (!old) {
+          delay = stagger(enterIndex++, entering.length);
           this.play(
             button,
             [
@@ -115,25 +147,33 @@ export class BadgeMotion {
               { opacity: 1, transform: 'scale(1)' },
             ],
             popDuration,
-            {
-              delay: stagger(enterIndex++, entering.length),
-              fill: 'backwards',
-              easing: 'ease-out',
-            },
+            { delay: delay + overlap, fill: 'backwards', easing: 'ease-out' },
           );
           continue;
         }
         let dx = old.x - x;
+        let start = lead + delay;
         if (old.y !== y) {
-          if (!shifts.has(y)) shifts.set(y, old.y > y ? width - x : -width);
-          dx = shifts.get(y)!;
+          if (!shifts.has(y)) shifts.set(y, { dx: old.y > y ? width - x : -width, delay: start });
+          const shift = shifts.get(y)!;
+          dx = shift.dx;
+          start = shift.delay;
         }
-        if (dx)
-          this.play(
-            button,
-            [{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }],
-            slideDuration,
-          );
+        if (!dx) continue;
+        // Hold the original position until this part of the wave reaches us.
+        const hold = start / (start + slideDuration);
+        const origin = 'translate(' + (old.x - x) + 'px,' + (old.y - y) + 'px)';
+        this.play(
+          button,
+          [
+            { transform: origin, offset: 0 },
+            { transform: origin, offset: hold },
+            { transform: 'translateX(' + dx + 'px)', offset: hold, easing: 'ease-in-out' },
+            { transform: 'none' },
+          ],
+          start + slideDuration,
+          { easing: 'linear' },
+        );
       }
     }
   }

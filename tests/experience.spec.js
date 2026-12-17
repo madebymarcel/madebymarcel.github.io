@@ -142,7 +142,7 @@ test('project badges follow the localised filter groups and alphabetical order',
   }
 });
 
-test('badges pop before wrapped matches slide in, and reset interrupts the animation', async ({
+test('badges pop while wrapped matches slide in, and reset interrupts the animation', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -150,7 +150,7 @@ test('badges pop before wrapped matches slide in, and reset interrupts the anima
   const panel = page.getByRole('group', { name: 'Filter projects by technology' });
   await panel.getByText('Teamwork', { exact: true }).click();
   await panel.getByText('Development', { exact: true }).click();
-  const phases = await panel.evaluate(async (root) => {
+  const phases = await panel.evaluate((root) => {
     const button = (id) => root.querySelector('[data-tech="' + id + '"]');
     const original = new Map(
       Array.from(root.querySelectorAll('details[open] button'), (b) => [b, b.offsetTop]),
@@ -158,25 +158,40 @@ test('badges pop before wrapped matches slide in, and reset interrupts the anima
     button('confluence').click();
     const exit = button('python').getAnimations()[0];
     const fading = exit.effect.getKeyframes().at(-1).opacity;
-    for (const animation of root.getAnimations({ subtree: true })) animation.finish();
-    await new Promise((resolve) =>
-      globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
-    );
-    const wrapped = Array.from(original).filter(([b, y]) => b.isConnected && b.offsetTop < y);
+    const wrapped = Array.from(original).filter(([b, y]) => !b.inert && b.offsetTop < y);
     const fromRight = wrapped.some(([b]) =>
       b
         .getAnimations()
-        .some(
-          (animation) =>
-            animation.effect.getKeyframes()[0].transform?.startsWith('translateX(') &&
-            !animation.effect.getKeyframes()[0].transform.includes('-'),
+        .some((animation) =>
+          animation.effect
+            .getKeyframes()
+            .some(
+              (frame) =>
+                frame.transform?.startsWith('translateX(') && !frame.transform.includes('-'),
+            ),
         ),
     );
+    const animations = root.getAnimations({ subtree: true });
+    const lastExit = Math.max(
+      ...animations
+        .filter((a) => a.effect.target.inert)
+        .map((a) => a.effect.getComputedTiming().endTime),
+    );
+    const seek = (ms) => {
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = ms;
+      }
+      return wrapped.map(([b]) => b.getBoundingClientRect().left);
+    };
+    const earlier = seek(lastExit - 80);
+    const later = seek(lastExit - 10);
+    const overlapping = later.some((x, i) => x < earlier[i] - 1);
     button('slack').click();
     root.querySelector('.toolbar button').click();
-    return { fading: Number(fading), fromRight };
+    return { fading: Number(fading), fromRight, overlapping };
   });
-  expect(phases).toEqual({ fading: 0, fromRight: true });
+  expect(phases).toEqual({ fading: 0, fromRight: true, overlapping: true });
   await expect(panel.getByRole('button', { name: 'Python (1)' })).toBeEnabled();
   await expect(page.getByRole('article')).toHaveCount(11);
 });
@@ -206,7 +221,12 @@ test('badges leave and return in reading order within each open category', async
     root.querySelector('.toolbar button').click();
     return { exit, enter: timings() };
   });
-  expect(waves.enter).toEqual(waves.exit);
+  for (const [index, delays] of waves.enter.entries()) {
+    expect(delays[0]).toBeGreaterThan(0);
+    expect(delays.map((delay) => Math.round(delay - delays[0]))).toEqual(
+      waves.exit[index].map(Math.round),
+    );
+  }
   for (const delays of waves.exit) {
     expect(delays.length).toBeGreaterThan(1);
     expect(delays[0]).toBe(0);
