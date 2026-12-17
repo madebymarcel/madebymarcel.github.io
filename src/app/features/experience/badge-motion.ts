@@ -3,6 +3,7 @@ import type { Technology } from './technologies';
 // Run categories in parallel, with a bounded wave within each category.
 const popDuration = 300;
 const slideDuration = 340;
+const wrapExit = 260;
 const overlap = popDuration / 2;
 
 function stagger(index: number, count: number) {
@@ -118,19 +119,34 @@ export class BadgeMotion {
       const changes = shrinking ? [...buttons.keys()].filter((b) => delays.has(b)) : entering;
       const wave = stagger(Math.max(0, changes.length - 1), changes.length);
       const lead = shrinking ? overlap : 0;
+      // Move neighbours as a block on each side of the wrap. Use the
+      // outermost edge so even the widest button clears the clip margin.
+      const exitsByLine = new Map<number, number>();
+      const entriesByLine = new Map<number, number>();
+      const edge = (parseFloat(getComputedStyle(row).overflowClipMargin) || 0) + 1;
+      for (const [button, next] of buttons) {
+        const old = previous.buttons.get(button);
+        if (!old || delays.has(button) || old.y === next.y) continue;
+        const up = old.y > next.y;
+        const out = up ? old.x + next.width : width - old.x;
+        const into = up ? width - next.x : next.x + next.width;
+        exitsByLine.set(old.y, Math.max(exitsByLine.get(old.y) ?? 0, out + edge));
+        entriesByLine.set(next.y, Math.max(entriesByLine.get(next.y) ?? 0, into + edge));
+      }
+      const handoff = lead + wrapExit + wave / 2;
       if (previous.height !== height) {
+        // Keep the bottom line visible until its badges slide clear.
+        const resizeAt = shrinking && exitsByLine.size ? handoff : lead;
         this.play(
           row,
           [{ height: previous.height + 'px' }, { height: height + 'px' }],
-          slideDuration + wave,
-          { delay: lead, fill: 'backwards', easing: 'ease-in-out' },
+          slideDuration + (resizeAt === lead ? wave : 0),
+          { delay: resizeAt, fill: 'backwards', easing: 'ease-in-out' },
         );
       }
-      // Each match follows the latest gap before it in reading order.
-      // Keep wrapped neighbours together as they enter the destination row.
+      const starts = new Map<number, number>();
       let delay = 0;
       let enterIndex = 0;
-      const shifts = new Map<number, { dx: number; delay: number }>();
       for (const [button, { x, y }] of buttons) {
         if (delays.has(button)) {
           delay = delays.get(button)!;
@@ -151,27 +167,42 @@ export class BadgeMotion {
           );
           continue;
         }
-        let dx = old.x - x;
-        let start = lead + delay;
-        if (old.y !== y) {
-          if (!shifts.has(y)) shifts.set(y, { dx: old.y > y ? width - x : -width, delay: start });
-          const shift = shifts.get(y)!;
-          dx = shift.dx;
-          start = shift.delay;
+        const dx = old.x - x;
+        const dy = old.y - y;
+        const start = lead + delay;
+        if (!dy) {
+          if (dx)
+            this.play(
+              button,
+              [{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }],
+              slideDuration,
+              { delay: start, fill: 'backwards', easing: 'ease-in-out' },
+            );
+          continue;
         }
-        if (!dx) continue;
-        // Hold the original position until this part of the wave reaches us.
-        const hold = start / (start + slideDuration);
-        const origin = 'translate(' + (old.x - x) + 'px,' + (old.y - y) + 'px)';
+
+        // Two keyframes at the same instant switch lines entirely outside
+        // the mask. No clone, diagonal interpolation or second focus target.
+        if (!starts.has(old.y)) starts.set(old.y, lead + delay / 2);
+        const direction = dy > 0 ? -1 : 1;
+        const out = dx + direction * exitsByLine.get(old.y)!;
+        const into = -direction * entriesByLine.get(y)!;
+        const duration = handoff + slideDuration;
+        const origin = 'translate(' + dx + 'px,' + dy + 'px)';
         this.play(
           button,
           [
             { transform: origin, offset: 0 },
-            { transform: origin, offset: hold },
-            { transform: 'translateX(' + dx + 'px)', offset: hold, easing: 'ease-in-out' },
+            { transform: origin, offset: starts.get(old.y)! / duration, easing: 'ease-in' },
+            { transform: 'translate(' + out + 'px,' + dy + 'px)', offset: handoff / duration },
+            {
+              transform: 'translateX(' + into + 'px)',
+              offset: handoff / duration,
+              easing: 'ease-out',
+            },
             { transform: 'none' },
           ],
-          start + slideDuration,
+          duration,
           { easing: 'linear' },
         );
       }

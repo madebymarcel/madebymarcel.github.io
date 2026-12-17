@@ -184,8 +184,8 @@ test('badges pop while wrapped matches slide in, and reset interrupts the animat
       }
       return wrapped.map(([b]) => b.getBoundingClientRect().left);
     };
-    const earlier = seek(lastExit - 80);
-    const later = seek(lastExit - 10);
+    const earlier = seek(lastExit * 0.5);
+    const later = seek(lastExit * 0.65);
     const overlapping = later.some((x, i) => x < earlier[i] - 1);
     button('slack').click();
     root.querySelector('.toolbar button').click();
@@ -194,6 +194,61 @@ test('badges pop while wrapped matches slide in, and reset interrupts the animat
   expect(phases).toEqual({ fading: 0, fromRight: true, overlapping: true });
   await expect(panel.getByRole('button', { name: 'Python (1)' })).toBeEnabled();
   await expect(page.getByRole('article')).toHaveCount(11);
+});
+
+test('wrapped badges clear the mask before switching lines in both directions', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#experience');
+  const panel = page.getByRole('group', { name: 'Filter projects by technology' });
+  await panel.getByText('Development', { exact: true }).click();
+  const checks = await panel.evaluate(async (root) => {
+    const results = [];
+    for (const up of [true, false]) {
+      const row = root.querySelector('details[open] .badges');
+      const original = new Map(Array.from(row.querySelectorAll('button'), (b) => [b, b.offsetTop]));
+      root.querySelector(up ? '[data-tech="jira"]' : '.toolbar button').click();
+      const bounds = row.getBoundingClientRect();
+      const margin = parseFloat(globalThis.getComputedStyle(row).overflowClipMargin) || 0;
+      const wrapped = [...original].filter(([b, y]) => !b.inert && b.offsetTop !== y);
+      results.push(
+        wrapped.length > 0 &&
+          wrapped.every(([b, y]) => {
+            const animation = b.getAnimations()[0];
+            animation.pause();
+            const frames = animation.effect.getKeyframes();
+            const swap = frames.find((f, i) => f.offset > 0 && f.offset === frames[i + 1]?.offset);
+            if (!swap) return false;
+            const time = swap.offset * animation.effect.getTiming().duration;
+            const sample = (ms) => {
+              animation.currentTime = ms;
+              const rect = b.getBoundingClientRect();
+              return {
+                left: rect.left,
+                right: rect.right,
+                top: rect.top - row.getBoundingClientRect().top,
+              };
+            };
+            const before = sample(time - 0.01);
+            const after = sample(time + 0.01);
+            const [left, right] = up ? [before, after] : [after, before];
+            return (
+              Math.abs(before.top - y) < 1 &&
+              Math.abs(after.top - b.offsetTop) < 1 &&
+              left.right <= bounds.left - margin &&
+              right.left >= bounds.right + margin
+            );
+          }),
+      );
+      for (const animation of root.getAnimations({ subtree: true })) animation.finish();
+      await new Promise((resolve) =>
+        globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
+      );
+    }
+    return results;
+  });
+  expect(checks).toEqual([true, true]);
 });
 
 test('badges leave and return in reading order within each open category', async ({ page }) => {
