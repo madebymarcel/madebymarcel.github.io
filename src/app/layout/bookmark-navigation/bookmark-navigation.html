@@ -47,6 +47,7 @@
     (click)="i18n.toggle()"
     [attr.lang]="i18n.language() === 'en' ? 'nl' : 'en'"
   >
-    {{ i18n.language() === 'en' ? 'Nederlands' : 'English' }}
+    <span class="short-language">{{ i18n.language() === 'en' ? 'NL' : 'EN' }}</span>
+    <span class="full-language">{{ i18n.language() === 'en' ? 'Nederlands' : 'English' }}</span>
   </button>
 </nav>

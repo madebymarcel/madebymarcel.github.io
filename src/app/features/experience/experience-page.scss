@@ -46,6 +46,7 @@ summary::before {
   border-radius: 50%;
 }
 summary small {
+  flex: none;
   margin-inline-start: auto;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
