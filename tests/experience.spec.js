@@ -278,9 +278,8 @@ test('badges leave and return in reading order within each open category', async
   });
   for (const [index, delays] of waves.enter.entries()) {
     expect(delays[0]).toBeGreaterThan(0);
-    expect(delays.map((delay) => Math.round(delay - delays[0]))).toEqual(
-      waves.exit[index].map(Math.round),
-    );
+    expect(delays).toHaveLength(waves.exit[index].length);
+    expect(delays.slice(1).every((delay, index) => delay > delays[index])).toBe(true);
   }
   for (const delays of waves.exit) {
     expect(delays.length).toBeGreaterThan(1);
@@ -288,4 +287,53 @@ test('badges leave and return in reading order within each open category', async
     expect(delays.at(-1)).toBeLessThanOrEqual(321);
     expect(delays.slice(1).every((delay, index) => delay > delays[index])).toBe(true);
   }
+});
+
+test('resetting Vue reveals each returning badge only after slides clear its slot', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#experience');
+  const panel = page.getByRole('group', { name: 'Filter projects by technology' });
+  await panel.getByText('Teamwork', { exact: true }).click();
+  await panel.getByText('Development', { exact: true }).click();
+  const result = await panel.evaluate(async (root) => {
+    // Reproduce the recording where CSS wraps past Create React App.
+    root.style.maxWidth = '620px';
+    const badges = () => [...root.querySelectorAll('details[open] button')];
+    root.querySelector('[data-tech="vue"]').click();
+    await Promise.all(root.getAnimations({ subtree: true }).map((a) => a.finished));
+    await new Promise((resolve) =>
+      globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
+    );
+    const existing = new Set(badges());
+    root.querySelector('.toolbar button').click();
+    const animations = root.getAnimations({ subtree: true });
+    for (const a of animations) a.pause();
+    const returning = badges().filter((b) => !existing.has(b));
+    const collisions = new Set();
+    const end = Math.max(...animations.map((a) => a.effect.getComputedTiming().endTime));
+    for (let ms = 0; ms <= end; ms += 10) {
+      for (const a of animations) a.currentTime = ms;
+      const moving = [...existing].map((b) => [b, b.getBoundingClientRect()]);
+      for (const b of returning) {
+        if (Number(globalThis.getComputedStyle(b).opacity) === 0) continue;
+        const row = b.parentElement.getBoundingClientRect();
+        const left = row.left + b.offsetLeft;
+        const top = row.top + b.offsetTop;
+        for (const [other, rect] of moving) {
+          if (
+            other.parentElement === b.parentElement &&
+            Math.abs(rect.top - top) < 1 &&
+            rect.right > left &&
+            rect.left < left + b.offsetWidth
+          )
+            collisions.add(other.dataset.tech + ' over ' + b.dataset.tech);
+        }
+      }
+    }
+    return { returning: returning.map((b) => b.dataset.tech), collisions: [...collisions] };
+  });
+  expect(result.returning).toContain('create-react-app');
+  expect(result.collisions).toEqual([]);
 });
