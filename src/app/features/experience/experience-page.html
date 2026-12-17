@@ -11,16 +11,25 @@
     <button appTechnologyBadge [active]="!selected().length" (click)="selected.set([])">
       {{ i18n.text().all }} ({{ total }})
     </button>
-    @for (filter of filters; track filter.id) { @if ($index < 6 || expanded() ||
-    selected().includes(filter.id)) {
+    @if (expanded()) {
+    <label
+      >{{ i18n.text().category }}
+      <select [value]="category()" (change)="category.set(group.value)" #group>
+        <option value="">{{i18n.text().all}}</option>
+        @for (option of categories; track option.en) {
+        <option [value]="option.en">{{option[i18n.language()]}}</option>
+        }
+      </select>
+    </label>
+    } @for (filter of displayedFilters(); track filter.id) {
     <button
       appTechnologyBadge
       [active]="selected().includes(filter.id)"
       (click)="toggle(filter.id)"
     >
-      {{ filter.name }} ({{ filter.count }})
+      {{ filter[i18n.language()] }} ({{ filter.count }})
     </button>
-    }}
+    }
     <button
       type="button"
       class="expand"

@@ -1,7 +1,8 @@
 import { LanguageService } from '../../core/language.service';
 import { inject, Component, computed, signal } from '@angular/core';
 import { ExperienceCard } from './experience-card';
-import { projects, technologies, Technology } from './experience-data';
+import { projects } from './experience-data';
+import { categories, technologies, Technology } from './technologies';
 import { TechnologyBadge } from './technology-badge';
 
 @Component({
@@ -19,11 +20,31 @@ export class ExperiencePage {
   readonly filters = (Object.keys(technologies) as Technology[])
     .map((id) => ({
       id,
-      name: technologies[id],
+      ...technologies[id],
       count: projects.filter((project) => project.technologies.includes(id)).length,
     }))
     .filter((filter) => filter.count > 0)
     .sort((a, b) => b.count - a.count);
+
+  readonly categories = categories;
+  readonly category = signal('');
+  readonly featured: Technology[] = [
+    'react',
+    'typescript',
+    'scrum',
+    'figma',
+    'react-native',
+    'drupal-8',
+  ];
+  readonly displayedFilters = computed(() =>
+    this.filters.filter(
+      (filter) =>
+        this.selected().includes(filter.id) ||
+        (this.expanded()
+          ? !this.category() || filter.category === this.category()
+          : this.featured.includes(filter.id)),
+    ),
+  );
 
   readonly visible = computed(() =>
     projects.filter((project) => this.selected().every((id) => project.technologies.includes(id))),

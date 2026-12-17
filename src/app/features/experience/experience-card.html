@@ -35,13 +35,23 @@ item.startDate.length === 4 ? 'y' : 'MMM y';
   </div>
   }
   <div role="group" [attr.aria-label]="i18n.text().badge">
-    @for (id of item.technologies; track id) {
+    @for (id of item.technologies; track id) { @if (expanded() || $index < 6 ||
+    selected().includes(id)) {
     <button
       appTechnologyBadge
       [active]="selected().includes(id)"
       (click)="technologyToggled.emit(id)"
     >
-      {{ technologies[id] }}
+      {{ technologies[id][lang] }}
+    </button>
+    }} @if (item.technologies.length > 6) {
+    <button
+      class="expand"
+      type="button"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      {{expanded() ? i18n.text().less : i18n.text().more}}
     </button>
     }
   </div>

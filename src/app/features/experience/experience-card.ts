@@ -1,8 +1,9 @@
 import { LanguageService } from '../../core/language.service';
 import { DatePipe, registerLocaleData } from '@angular/common';
 import nl from '@angular/common/locales/nl';
-import { inject, Component, input, output } from '@angular/core';
-import { Experience, technologies, Technology } from './experience-data';
+import { inject, Component, input, output, signal } from '@angular/core';
+import { Experience } from './experience-data';
+import { technologies, Technology } from './technologies';
 import { TechnologyBadge } from './technology-badge';
 
 registerLocaleData(nl);
@@ -19,4 +20,5 @@ export class ExperienceCard {
   readonly selected = input.required<Technology[]>();
   readonly technologyToggled = output<Technology>();
   readonly technologies = technologies;
+  readonly expanded = signal(false);
 }
