@@ -1,0 +1,17 @@
+section {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+[role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+[role='status'] {
+  font-size: 0.875rem;
+  color: var(--muted);
+}

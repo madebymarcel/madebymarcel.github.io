@@ -1,0 +1,44 @@
+article {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: clamp(0.75rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
+}
+
+.meta,
+[role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.meta {
+  justify-content: space-between;
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+
+.heading {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.role {
+  color: var(--muted);
+}
+
+ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+li + li {
+  margin-top: 0.5rem;
+}
+
+li::marker {
+  color: var(--accent);
+}

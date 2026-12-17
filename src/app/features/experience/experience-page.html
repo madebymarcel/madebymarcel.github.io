@@ -1,0 +1,33 @@
+<section
+  id="experience"
+  class="content-page one-page-section"
+  data-page-section
+  aria-labelledby="experience-heading"
+>
+  <h2 id="experience-heading" class="section-heading" tabindex="-1">Experience</h2>
+  <div role="group" aria-label="Filter projects by technology">
+    <button appTechnologyBadge [active]="!selected().length" (click)="selected.set([])">
+      All ({{ total }})
+    </button>
+    @for (filter of filters; track filter.id) {
+    <button
+      appTechnologyBadge
+      [active]="selected().includes(filter.id)"
+      (click)="toggle(filter.id)"
+    >
+      {{ filter.name }} ({{ filter.count }})
+    </button>
+    }
+  </div>
+  <p role="status">
+    @if (visible().length) { Showing {{ visible().length }} of {{ total }} projects } @else { No
+    projects use all these technologies. Remove a filter or select All. }
+  </p>
+  @for (project of visible(); track project.project) {
+  <app-experience-card
+    [project]="project"
+    [selected]="selected()"
+    (technologyToggled)="toggle($event)"
+  />
+  }
+</section>
