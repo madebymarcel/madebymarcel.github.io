@@ -112,10 +112,15 @@ a {
   color: var(--accent);
 }
 
+.site-content {
+  container-type: inline-size;
+}
+
 .site-main {
+  --page-gutter: clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem);
   max-width: 70rem;
   margin: 0 auto;
-  padding-inline: clamp(1.3125rem, 1.041667rem + 1.354167vw, 2.125rem);
+  padding-inline: var(--page-gutter);
   min-height: 55vh;
   overflow-wrap: break-word;
 }

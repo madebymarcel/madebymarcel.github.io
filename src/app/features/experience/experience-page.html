@@ -7,7 +7,7 @@
   <h2 id="experience-heading" class="section-heading" tabindex="-1">
     {{ i18n.text().experience }}
   </h2>
-  <div #panel role="group" [attr.aria-label]="i18n.text().filter">
+  <div #panel class="filters" role="group" [attr.aria-label]="i18n.text().filter">
     <div class="badges toolbar">
       <button appTechnologyBadge [active]="!selected().length" (click)="applyFilters([])">
         {{ i18n.text().all }} ({{ total }})
@@ -47,15 +47,17 @@
     </details>
     }
   </div>
-  <p role="status">
-    @if (visible().length) { {{ i18n.text().count(visible().length,total) }} } @else { {{
-    i18n.text().empty }} }
-  </p>
-  @for (project of visible(); track project) {
-  <app-experience-card
-    [project]="project"
-    [selected]="selected()"
-    (technologyToggled)="toggle($event)"
-  />
-  }
+  <div #results class="projects">
+    <p role="status">
+      @if (visible().length) { {{ i18n.text().count(visible().length,total) }} } @else { {{
+      i18n.text().empty }} }
+    </p>
+    @for (project of visible(); track project) {
+    <app-experience-card
+      [project]="project"
+      [selected]="selected()"
+      (technologyToggled)="toggle($event)"
+    />
+    }
+  </div>
 </section>

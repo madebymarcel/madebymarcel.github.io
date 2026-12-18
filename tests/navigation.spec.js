@@ -115,11 +115,29 @@ test('mobile navigation stays below the reading area in both languages', async (
   );
 });
 
-test('desktop navigation leaves project content unobstructed', async ({ page }) => {
+test('desktop filters stay beside the results and clear the navigation', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/#experience');
   const bar = page.getByRole('navigation');
   await expect(bar).toBeInViewport({ ratio: 1 });
-  const project = await page.getByRole('article').first().boundingBox();
+  const filters = page.getByRole('group', { name: 'Filter projects by technology' });
+  const sidebar = await filters.boundingBox();
+  const projects = page.getByRole('article');
+  const project = await projects.first().boundingBox();
+  expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(project.x);
+  expect(project.y).toBeLessThan(sidebar.y + sidebar.height);
   expect(project.x + project.width).toBeLessThanOrEqual((await bar.boundingBox()).x);
+
+  await projects.last().evaluate((card) => card.scrollIntoView());
+  const teamwork = filters.getByText('Teamwork', { exact: true });
+  await expect(teamwork).toBeInViewport();
+  await teamwork.click();
+  await filters.getByRole('button', { name: /^Jira \(/ }).click();
+  await expect(projects.first()).toBeInViewport();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const stacked = await filters.boundingBox();
+  expect((await projects.first().boundingBox()).y).toBeGreaterThanOrEqual(
+    stacked.y + stacked.height,
+  );
 });
