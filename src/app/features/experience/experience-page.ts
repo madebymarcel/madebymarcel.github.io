@@ -26,6 +26,7 @@ export class ExperiencePage {
   protected readonly i18n = inject(LanguageService);
 
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private readonly results = viewChild.required<ElementRef<HTMLElement>>('results');
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly motion = new BadgeMotion();
   private readonly outgoing = signal<ReadonlyMap<Technology, number> | null>(null);
@@ -66,6 +67,11 @@ export class ExperiencePage {
 
   applyFilters(next: Technology[]): void {
     const root = this.panel().nativeElement;
+    // A shorter result list can otherwise leave the sticky filters and all matches above the viewport.
+    const results = this.results().nativeElement;
+    if (getComputedStyle(root).position === 'sticky' && results.getBoundingClientRect().top < 0) {
+      results.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
     const before = this.displayedCounts();
     this.motion.cancel();
     this.selected.set(next);
